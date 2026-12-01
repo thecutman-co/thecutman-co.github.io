@@ -1,0 +1,47 @@
+# Publica la página en GitHub Pages (gratis) cada vez que se guarda un cambio.
+# Antes de publicar revisa data.js: si hay un error, NO publica y la versión anterior sigue online.
+name: Revisar y publicar
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  revisar:
+    name: Revisar data.js
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Revisar que los datos estén bien escritos
+        run: node scripts/validar-datos.js
+      - name: Revisar el código de la página
+        run: node --check app.js && node --check data.js
+
+  publicar:
+    name: Publicar
+    needs: revisar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4

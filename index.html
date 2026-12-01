@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Cutman Co. — Reservá tu turno</title>
+  <meta name="description" content="Barbería en Tigre. Reservá tu turno online en VEN Street Center o Vila Terra y obtené 10% OFF.">
+  <meta name="theme-color" content="#0c0a08">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="The Cutman Co. — Reservá tu turno">
+  <meta property="og:description" content="No venís solo a cortarte el pelo. Reservá online en VEN Street Center o Vila Terra.">
+  <meta property="og:image" content="img/equipo.jpg">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0a08'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' font-weight='700' text-anchor='middle' fill='%23c9a26a'%3EC%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="img/javier.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="#" class="brand" aria-label="The Cutman Co. — inicio">
+    <span class="brand-the">THE</span>
+    <span class="brand-name">CUTMAN</span>
+    <span class="brand-co">CO.</span>
+  </a>
+  <button class="btn btn-gold btn-sm" data-open-booking>Reservar</button>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-img" aria-hidden="true"></div>
+    <div class="hero-glow" aria-hidden="true"></div>
+    <p class="eyebrow">Barber &amp; Outfitters · Tigre</p>
+    <h1>No venís solo a<br class="br-wide"> cortarte el pelo.</h1>
+    <p class="lead">Venís a vivir una <em>experiencia completa</em>.</p>
+    <div class="hero-cta">
+      <button class="btn btn-gold" data-open-booking>Reservá tu turno</button>
+      <a class="btn btn-ghost" id="wa-hero" target="_blank" rel="noopener">Escribinos por WhatsApp</a>
+    </div>
+    <ul class="hero-badges">
+      <li id="hero-rating"><span class="stars" aria-hidden="true">★★★★★</span> 5.0 · 220 reseñas</li>
+      <li id="hero-promo"><span class="tag">10% OFF</span> reservando online</li>
+      <li>Confirmación por WhatsApp</li>
+    </ul>
+  </section>
+
+  <!-- RITUAL -->
+  <section class="section" id="ritual">
+    <p class="eyebrow">El ritual Cutman</p>
+    <h2>Te vas sintiéndote mejor<br>de lo que llegaste.</h2>
+    <ol class="ritual">
+      <li><span class="step-num">Paso 01</span><h3>Diagnóstico personalizado</h3>
+        <p>Analizamos tu cuero cabelludo, la forma de tu rostro y tu estilo de vida antes de tocar una tijera.</p></li>
+      <li><span class="step-num">Paso 02</span><h3>Lavado + relajación</h3>
+        <p>Doble lavado con productos antipollution, en un ritual pensado para que te desconectes por un rato.</p></li>
+      <li><span class="step-num">Paso 03</span><h3>Limpieza facial</h3>
+        <p>Limpieza profunda y una capa final de hidratación, para que el resultado se note tanto como el corte.</p></li>
+      <li><span class="step-num">Paso 04</span><h3>Corte personalizado</h3>
+        <p>Nada de rutina: cada milímetro responde a lo que vimos en vos.</p></li>
+      <li><span class="step-num">Paso 05</span><h3>Productos premium</h3>
+        <p>Tónicos y bálsamos profesionales para el cuidado real de la piel y el cabello.</p></li>
+    </ol>
+  </section>
+
+  <!-- EQUIPO -->
+  <section class="section" id="equipo">
+    <p class="eyebrow">Nuestro equipo</p>
+    <h2>Dejá tu imagen en<br>manos expertas.</h2>
+    <div class="team-wrap">
+      <figure class="team-photo"><img src="img/equipo.jpg" alt="El equipo de The Cutman Co." loading="lazy"></figure>
+      <div>
+        <p class="team-text">Cada uno de ellos es una pieza fundamental de este engranaje. Elegí con quién te querés atender al reservar.</p>
+        <div class="team" id="team"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICIOS -->
+  <section class="section" id="servicios">
+    <p class="eyebrow">Servicios</p>
+    <h2>Elegí tu experiencia.</h2>
+    <div class="chips" id="menu-chips" role="tablist"></div>
+    <div class="menu" id="menu-list"></div>
+    <p class="note" id="menu-note"></p>
+  </section>
+
+  <!-- SUCURSALES -->
+  <section class="section" id="sucursales">
+    <p class="eyebrow">Dónde estamos</p>
+    <h2 id="branches-title">Dos sucursales en Tigre.</h2>
+    <div class="branches" id="branches"></div>
+    <div class="hours" id="hours"></div>
+  </section>
+
+  <section class="cta-final">
+    <h2>Hay cuidados que <em>no ves</em>.<br>Pero forman parte de <em>tu experiencia</em>.</h2>
+    <button class="btn btn-gold" data-open-booking>Reservá tu turno</button>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="brand brand-footer"><span class="brand-the">THE</span><span class="brand-name">CUTMAN</span><span class="brand-co">CO.</span></div>
+  <p>Empresa adherida a descuentos DC-FIT.</p>
+  <p><a id="wa-footer" target="_blank" rel="noopener">WhatsApp</a> · <a id="ig-footer" target="_blank" rel="noopener">Instagram</a></p>
+</footer>
+
+<!-- Barra fija en el celular -->
+<div class="sticky-cta">
+  <button class="btn btn-gold btn-block" data-open-booking><span id="sticky-label">Reservá tu turno · 10% OFF</span></button>
+</div>
+
+<!-- ============ RESERVA ============ -->
+<div class="booking" id="booking" role="dialog" aria-modal="true" aria-labelledby="bk-title" hidden>
+  <div class="bk-panel">
+    <div class="bk-head">
+      <button class="icon-btn" id="bk-back" aria-label="Volver">‹</button>
+      <div class="bk-head-text">
+        <span class="bk-step-label" id="bk-step-label">Paso 1 de 5</span>
+        <h2 id="bk-title">Elegí la sucursal</h2>
+      </div>
+      <button class="icon-btn" id="bk-close" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="bk-progress"><span id="bk-bar"></span></div>
+    <div class="bk-body" id="bk-body"></div>
+    <div class="bk-foot" id="bk-foot">
+      <div class="bk-summary" id="bk-summary"></div>
+      <button class="btn btn-gold" id="bk-next" disabled>Continuar</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+# Guía para hacer cambios en la página
+
+Esta guía explica cómo cambiar precios, servicios, barberos, fotos y horarios. **No hace falta saber programar** ni pagar nada.
+
+> **Lo importante:** casi todo se cambia en **un solo archivo, `data.js`**. Cada vez que lo guardás, GitHub **revisa que esté bien escrito** antes de publicarlo. Si hay un error, la página **no se rompe**: sigue la versión anterior y GitHub te dice qué corregir.
+
+---
+
+## Cómo editar (siempre los mismos pasos)
+
+Conviene hacerlo desde una **computadora**.
+
+1. Entrá a https://github.com con la cuenta de la barbería.
+2. Abrí el repositorio de la página.
+3. Tocá el archivo **`data.js`**.
+4. Tocá el **lápiz ✏️** (arriba a la derecha, "Edit this file").
+5. Hacé el cambio. Abajo hay ejemplos de cada caso.
+6. Tocá el botón verde **"Commit changes..."**.
+7. En el cuadro que aparece, escribí qué cambiaste (por ejemplo, "Aumento de precios marzo") y tocá **"Commit changes"**.
+8. Esperá **1 o 2 minutos** y la página ya está actualizada.
+
+### ¿Cómo sé si salió bien?
+
+Entrá a la pestaña **"Actions"** del repositorio. El último cambio tiene que tener un **✅ verde**.
+
+- **✅ verde:** listo, ya está publicado.
+- **🟡 amarillo:** se está publicando, esperá un minuto.
+- **❌ rojo:** hubo un error y **la página sigue como estaba antes**. Tocá el ❌ → **"Revisar data.js"** y vas a ver un mensaje que explica qué corregir, por ejemplo: *"Servicio Rasurado Completo: el precio quedó en 26. ¿Lo escribiste con punto? Va sin punto: 26000"*. Corregilo con el lápiz y guardá de nuevo.
+
+> Si en el celular todavía ves la versión vieja, recargá la página o esperá unos minutos. El navegador a veces guarda la versión anterior un rato.
+
+---
+
+## Reglas de escritura (para que no dé error)
+
+| ✅ Bien | ❌ Mal | Por qué |
+|---|---|---|
+| `precio: 26000,` | `precio: 26.000,` | Los precios van **sin puntos** y sin `$` |
+| `nombre: "Rasurado Completo",` | `nombre: Rasurado Completo,` | Los textos van **entre comillas** |
+| `min: 30,` | `min: "30 min",` | La duración es **solo el número** de minutos |
+| `... },` al final de cada renglón | `... }` sin coma | Cada servicio termina con **`},`** |
+
+**No borres ni cambies** las palabras que están antes de los dos puntos (`nombre:`, `precio:`, `min:`, etc.). Solo cambiá lo que está **después**.
+
+---
+
+## 1. Cambiar un precio
+
+El precio es **el mismo con cualquier barbero y en las dos sucursales**. Buscá el servicio en `data.js` (con **Ctrl + F** en Windows o **Cmd + F** en Mac). Cada servicio se ve así:
+
+```js
+{ id: "rasurado", cat: "barba", nombre: "Rasurado Completo", min: 30, precio: 26000 },
+```
+
+Para subir el Rasurado a $28.000, cambiá solo el número:
+
+```js
+{ id: "rasurado", cat: "barba", nombre: "Rasurado Completo", min: 30, precio: 28000 },
+```
+
+## 2. Cambiar el nombre o la duración de un servicio
+
+Cambiá el texto entre comillas de `nombre:` o el número de `min:`:
+
+```js
+{ id: "shaver", cat: "combo", nombre: "Corte & Barba Express", min: 40, precio: 27000 },
+```
+
+La duración define cuánto tiempo se bloquea en el calendario.
+
+## 3. Agregar un servicio nuevo
+
+Copiá el renglón de un servicio parecido, pegalo abajo y cambiá:
+
+- **`id`:** un nombre interno nuevo, en minúsculas, sin espacios ni acentos y que no se repita. Por ejemplo, `"perfilado-cejas"`.
+- **`cat`:** la categoría, que puede ser `"corte"`, `"combo"`, `"barba"` o `"ninos"`.
+- **`nombre`, `min` y `precio`.**
+
+```js
+{ id: "perfilado-cejas", cat: "barba", nombre: "Perfilado de Cejas", min: 15, precio: 8000 },
+```
+
+Para agregarle una descripción o marcarlo como "Más pedido":
+
+```js
+{ id: "perfilado-cejas", cat: "barba", nombre: "Perfilado de Cejas", min: 15, precio: 8000,
+  desc: "Definición con navaja y pinza.", destacado: true },
+```
+
+## 4. Sacar un servicio
+
+Borrá **el renglón completo** del servicio, desde `{` hasta `},`. Si tenía descripción, ocupa dos renglones: borrá los dos.
+
+## 5. Cambiar la promoción
+
+```js
+promo: "10% OFF reservando online",
+promoCorto: "10% OFF",
+```
+
+Cambiá el texto entre comillas. Para que no aparezca ninguna promoción, dejá las comillas vacías: `promo: "",` y `promoCorto: "",`.
+
+## 6. Cambiar los horarios de atención
+
+```js
+horarios: {
+  1: [10, 20], 2: [10, 20], 3: [10, 20], 4: [10, 20], 5: [10, 20],
+  6: [10, 19],
+  0: null,
+},
+```
+
+Los números de la izquierda son los días: **1 = lunes, 2 = martes, 3 = miércoles, 4 = jueves, 5 = viernes, 6 = sábado y 0 = domingo**. Entre corchetes van la hora de apertura y la de cierre. `null` quiere decir cerrado.
+
+Por ejemplo, para abrir los domingos de 11 a 15: `0: [11, 15],`
+
+> ⚠️ Si la página está conectada a Google Calendar, el mismo cambio también hay que hacerlo en `HORARIOS`, dentro del script de Google. Ver `INSTRUCCIONES-GOOGLE-CALENDAR.md`.
+
+Para que **un solo barbero** tenga otro horario (por ejemplo, Diego solo lunes y sábados), agregale `horarios` en su renglón:
+
+```js
+{ id: "diego", nombre: "Diego", rol: "Barber", sucursales: ["ven"], foto: "img/diego.jpg",
+  horarios: { 1: [10, 20], 6: [10, 19] } },
+```
+
+## 7. Agregar un barbero
+
+**Primero, subí su foto:**
+
+1. Prepará una foto **cuadrada**, con la cara centrada. El nombre del archivo va en minúsculas y sin espacios, por ejemplo `lucas.jpg`.
+2. En GitHub, entrá a la carpeta **`img`** → **"Add file"** → **"Upload files"**.
+3. Arrastrá la foto y tocá **"Commit changes"**.
+
+**Después, agregalo en `data.js`**, dentro de `profesionales`:
+
+```js
+{ id: "lucas", nombre: "Lucas", rol: "Barber", sucursales: ["vila"], foto: "img/lucas.jpg" },
+```
+
+- **`sucursales`:** `["ven"]` = VEN Street Center, `["vila"]` = Vila Terra, `["ven", "vila"]` = las dos.
+- Sin foto, poné `foto: null` y se muestra su inicial.
+
+> ⚠️ Si la página está conectada a Google Calendar, agregalo también en `BARBEROS`, dentro del script de Google, con el mismo `id`.
+
+## 8. Sacar a un barbero
+
+Borrá su renglón de `profesionales`. Cada sucursal tiene que quedar con al menos un barbero.
+
+## 9. Cambiar la foto de un barbero
+
+Subí la foto nueva a la carpeta `img` **con el mismo nombre de archivo** que la anterior. GitHub pregunta si la querés reemplazar. También podés subirla con otro nombre y cambiar la ruta en `foto:`.
+
+## 10. Cambiar el WhatsApp, la dirección o el link de Google Maps
+
+```js
+whatsapp: "5491162258491",
+```
+
+El número va **solo con números**: `549`, el código de área sin el 0 y el número sin el 15. Por ejemplo, el `11 6225-8491` se escribe `"5491162258491"`.
+
+Las direcciones están en `sucursales`. En `mapa` va el link que da Google Maps con el botón **Compartir → Copiar vínculo**.
+
+---
+
+## Si algo salió mal y querés volver atrás
+
+1. Entrá a `data.js` y tocá **"History"** (arriba a la derecha).
+2. Buscá la última versión que andaba bien y abrila.
+3. Tocá **"..."** → **"View file"** y copiá todo el contenido.
+4. Abrí `data.js` actual con el lápiz, borrá todo, pegá lo copiado y guardá.
+
+---
+
+## Turnos del día a día
+
+Los turnos **no se cambian en GitHub**, se manejan en **Google Calendar**:
+
+- **Ver los turnos:** en la app de Google Calendar del celular.
+- **Cancelar un turno:** borrá el evento y el horario queda libre otra vez.
+- **Bloquear a un barbero** (almuerzo, médico, vacaciones): creá un evento con su nombre en el título. Por ejemplo, "Almuerzo Javier".
+- **Cerrar el local un día:** creá un evento de todo el día **sin nombres** en el título. Por ejemplo, "Feriado".
+
+---
+
+## ¿Qué NO tocar?
+
+Los archivos `app.js`, `index.html` y `styles.css` y las carpetas `.github` y `scripts` son el funcionamiento de la página. Si los modificás, se puede romper. Para cambios de diseño o funciones nuevas, conviene consultarlo con quien hizo la página.
