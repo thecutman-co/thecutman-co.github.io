@@ -475,20 +475,21 @@
     return dia[0].toUpperCase() + dia.slice(1) + " " + String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
   };
 
+  // Sin emojis: en algunos celulares y computadoras WhatsApp los muestra rotos (�).
   function mensajeWA() {
     const srv = getSrv(), pro = finalPro(), suc = getSuc(), linea = "────────────";
     return [
-      API ? "✂️ *TURNO RESERVADO*" : "✂️ *NUEVO TURNO*",
+      API ? "*TURNO RESERVADO*" : "*NUEVO TURNO*",
       linea,
-      `💈 *Servicio:* ${srv.nombre}`,
-      `📅 *Día:* ${fmtDia(state.fecha)}`,
-      `🕒 *Hora:* ${state.hora} h`,
-      `📍 *Sucursal:* ${suc.nombre}`,
-      `💇‍♂️ *Barbero:* ${pro.nombre}`,
+      `*Servicio:* ${srv.nombre}`,
+      `*Día:* ${fmtDia(state.fecha)}`,
+      `*Hora:* ${state.hora} h`,
+      `*Sucursal:* ${suc.nombre}`,
+      `*Barbero:* ${pro.nombre}`,
       linea,
-      `👤 *Nombre:* ${state.nombre.trim()}`,
-      `📱 *WhatsApp:* ${state.tel.trim()}`,
-      state.nota.trim() ? `📝 *Comentario:* ${state.nota.trim()}` : null,
+      `*Nombre:* ${state.nombre.trim()}`,
+      `*WhatsApp:* ${state.tel.trim()}`,
+      state.nota.trim() ? `*Comentario:* ${state.nota.trim()}` : null,
       linea,
       API ? "¡Hola! Reservé este turno desde la página." : "¡Hola! Quiero reservar este turno. ¿Me lo confirman?",
     ].filter((x) => x !== null).join("\n");
