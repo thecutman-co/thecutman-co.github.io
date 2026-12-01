@@ -4,6 +4,8 @@ Se usa **un solo Google Calendar para toda la barbería**. No hace falta crear u
 
 > **Los botones** están escritos en español y, entre paréntesis, en inglés, por si Google aparece en otro idioma.
 
+> ⚠️ **No traduzcan estas páginas con Chrome.** Si aparece el ícono del traductor en la barra de direcciones, tóquenlo y elijan **Mostrar original** (Show original) y **No traducir nunca este sitio** (Never translate this site). El traductor cambia el código (por ejemplo, `America` por `América` o `doGet` por `obtener`) y deja de funcionar. Si los botones dicen "Correr" o "Desplegar", la página está traducida.
+
 ## Cómo funciona
 
 1. El cliente elige la sucursal, el servicio y el **día y horario**.
