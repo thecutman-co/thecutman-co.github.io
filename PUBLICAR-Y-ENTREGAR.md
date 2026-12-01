@@ -7,7 +7,7 @@
 - **Repositorio:** [`thecutman-co/thecutman-co.github.io`](https://github.com/thecutman-co/thecutman-co.github.io)
 - **Costo:** gratis (GitHub Pages), sin abono mensual.
 
-Cada vez que se guarda un cambio en el repositorio, GitHub **revisa `data.js`** y, si está bien, **publica la página sola** en 1 o 2 minutos. El avance se ve en la pestaña **Actions**: ✅ publicado, ❌ hay algo para corregir (la versión anterior sigue online).
+Cada vez que se guarda un cambio en el repositorio, GitHub **revisa `data.js`** y, si está bien, **publica la página sola** en 1 o 2 minutos. El avance se ve en la pestaña **Acciones** (Actions): ✅ publicado, ❌ hay algo para corregir (la versión anterior sigue online).
 
 ---
 
@@ -25,7 +25,7 @@ Hasta que se haga, la página funciona **solo con WhatsApp**: se ofrecen todos l
 
 Para que la página quede a nombre de ellos:
 
-1. Que creen su propia cuenta en https://github.com/signup (gratis) y te pasen su nombre de usuario.
+1. Que creen su propia cuenta en https://github.com/signup (gratis) con **Registrarse** (Sign up) y te pasen su nombre de usuario.
 2. En la organización, entrá a la pestaña **Personas** (People) → **Invitar miembro** (Invite member) → su usuario → rol **Propietario** (Owner).
 3. Cuando acepten la invitación, ya son dueños de la página. Vos podés quedarte como miembro para darles soporte, o salir.
 
@@ -43,7 +43,7 @@ Si más adelante quieren un link como `thecutman.com.ar`:
 
 1. Comprá el dominio en https://nic.ar (se paga una vez por año).
 2. En el repositorio: **Configuración → Páginas → Dominio personalizado** (Settings → Pages → Custom domain), escribí el dominio y guardá.
-3. En NIC Argentina, configurá los DNS como indica la ayuda de GitHub ("Managing a custom domain for your GitHub Pages site").
+3. En NIC Argentina, configurá los DNS como indica la ayuda de GitHub ("Administrar un dominio personalizado para tu sitio de GitHub Pages" / "Managing a custom domain for your GitHub Pages site").
 4. Activá **Forzar HTTPS** (Enforce HTTPS).
 
 GitHub no cobra nada por esto: solo se paga el dominio.

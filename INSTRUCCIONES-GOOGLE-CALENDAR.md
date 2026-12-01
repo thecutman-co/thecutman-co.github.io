@@ -2,6 +2,8 @@
 
 Se usa **un solo Google Calendar para toda la barbería**. No hace falta crear un calendario por barbero.
 
+> **Los botones** están escritos en español y, entre paréntesis, en inglés, por si Google aparece en otro idioma.
+
 ## Cómo funciona
 
 1. El cliente elige la sucursal, el servicio y el **día y horario**.
@@ -31,10 +33,10 @@ Cada vez que alguien reserva desde la página, llega un **mail a la cuenta de la
 
 Si un barbero anota sus cosas en su **propio** Google Calendar (médico, viajes, vacaciones), todo lo que tenga ahí puede bloquear su horario en la página automáticamente:
 
-1. El barbero, desde su Google Calendar, va a **Configuración** → su calendario → **Compartir con personas específicas** → agrega el mail de la barbería con el permiso **"Ver todos los detalles de los eventos"**.
-2. En la cuenta de la barbería, se abre el mail que llega y se toca **"Agregar este calendario"**.
+1. El barbero, desde su Google Calendar, va a **Configuración** (Settings) ⚙️ → su calendario → **Compartir con personas específicas** (Share with specific people) → agrega el mail de la barbería con el permiso **Ver todos los detalles de los eventos** (See all event details).
+2. En la cuenta de la barbería, se abre el mail que llega y se toca **Agregar este calendario** (Add this calendar).
 3. En el script (`Code.gs`), dentro de `CALENDARIOS_PERSONALES`, se pone el Gmail del barbero. Por ejemplo, `javier: 'javier@gmail.com',`.
-4. Se guarda y se publica de nuevo (**Implementar → Gestionar implementaciones → editar → Nueva versión**).
+4. Se guarda y se publica de nuevo: **Implementar** (Deploy) → **Gestionar implementaciones** (Manage deployments) → lápiz ✏️ → **Versión: Nueva versión** (Version: New version) → **Implementar** (Deploy).
 5. Se ejecuta `probarConfiguracion`: tiene que decir `Calendario personal de javier: OK`.
 
 > La página **solo lee horarios**: nunca muestra los títulos ni los detalles de los eventos personales. Los eventos de **todo el día** (por ejemplo, "Vacaciones") bloquean el día completo.
@@ -47,26 +49,29 @@ Si un barbero anota sus cosas en su **propio** Google Calendar (médico, viajes,
 
 Puede ser la de la barbería o una cuenta creada para esto. Los turnos van a quedar en el **calendario principal** de esa cuenta.
 
-Para que cada barbero vea los turnos en su celular: en Google Calendar, entrá a **Configuración** → tu calendario → **Compartir con personas específicas** y agregá el mail de cada uno.
+Para que cada barbero vea los turnos en su celular: en Google Calendar, entrá a **Configuración** (Settings) ⚙️ → tu calendario → **Compartir con personas específicas** (Share with specific people), agregá el mail de cada uno y elegí el permiso **Hacer cambios en eventos** (Make changes to events).
 
 ### 2. Crear el script
 
-1. Entrá a https://script.google.com con esa cuenta y tocá **Nuevo proyecto**.
+1. Entrá a https://script.google.com con esa cuenta y tocá **Nuevo proyecto** (New project).
 2. Borrá lo que aparece y pegá todo el contenido de `google-apps-script/Code.gs`.
 3. Revisá que los nombres de `BARBEROS` y los `HORARIOS` sean los correctos.
-4. Guardá con el ícono de disquete.
-5. Arriba, elegí la función `probarConfiguracion` y tocá **Ejecutar**. Google va a pedir permisos para el calendario y para mandar los mails de aviso: aceptalos. Si aparece **"Google no verificó esta app"**, tocá **Configuración avanzada → Ir a … (no seguro)**: el script es de ustedes. En el registro tiene que aparecer `Calendario OK`.
+4. Guardá con el ícono del disquete 💾: **Guardar proyecto** (Save project).
+5. Arriba, elegí la función `probarConfiguracion` y tocá **▶ Ejecutar** (Run).
+6. Google pide permisos para el calendario y para mandar los mails de aviso: **Revisar permisos** (Review permissions) → elegí la cuenta.
+7. Si aparece **Google no verificó esta app** (Google hasn't verified this app), es normal: el script es de ustedes. Tocá **Configuración avanzada** (Advanced) → **Ir a … (no seguro)** (Go to … (unsafe)) → **Permitir** (Allow).
+8. Abajo, en el **Registro de ejecución** (Execution log), tiene que aparecer `Calendario OK`.
 
 ### 3. Publicarlo
 
-1. Tocá **Implementar** → **Nueva implementación**.
-2. En el engranaje, elegí el tipo **Aplicación web**.
+1. Arriba a la derecha, tocá **Implementar** (Deploy) → **Nueva implementación** (New deployment).
+2. En el engranaje ⚙️ de **Seleccionar tipo** (Select type), elegí **Aplicación web** (Web app).
 3. Completá así:
-   - **Ejecutar como:** Yo
-   - **Quién tiene acceso:** Cualquier persona
-4. Tocá **Implementar** y copiá la **URL de la aplicación web**. Termina en `/exec`.
+   - **Ejecutar como** (Execute as): **Yo** (Me)
+   - **Quién tiene acceso** (Who has access): **Cualquier persona** (Anyone)
+4. Tocá **Implementar** (Deploy) y copiá la **URL de la aplicación web** (Web app URL). Termina en `/exec`.
 
-> Si después cambiás el código, publicalo desde **Implementar** → **Gestionar implementaciones** → editar → **Nueva versión**. Así la URL no cambia.
+> Si después cambiás el código, publicalo desde **Implementar** (Deploy) → **Gestionar implementaciones** (Manage deployments) → lápiz ✏️ → **Versión: Nueva versión** (Version: New version) → **Implementar** (Deploy). Así la URL no cambia.
 
 ### 4. Pegar la URL en la página
 

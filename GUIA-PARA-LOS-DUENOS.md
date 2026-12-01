@@ -2,6 +2,8 @@
 
 Esta guía explica cómo cambiar precios, servicios, barberos, fotos y horarios. **No hace falta saber programar** ni pagar nada.
 
+> **Los botones** están escritos en español y, entre paréntesis, en inglés, porque GitHub puede aparecer en cualquiera de los dos idiomas.
+
 > **Lo importante:** casi todo se cambia en **un solo archivo, `data.js`**. Cada vez que lo guardás, GitHub **revisa que esté bien escrito** antes de publicarlo. Si hay un error, la página **no se rompe**: sigue la versión anterior y GitHub te dice qué corregir.
 
 ---
@@ -13,19 +15,19 @@ Conviene hacerlo desde una **computadora**.
 1. Entrá a https://github.com con la cuenta de la barbería.
 2. Abrí el repositorio de la página.
 3. Tocá el archivo **`data.js`**.
-4. Tocá el **lápiz ✏️** (arriba a la derecha, "Edit this file").
+4. Tocá el **lápiz ✏️**, arriba a la derecha: **Editar este archivo** (Edit this file).
 5. Hacé el cambio. Abajo hay ejemplos de cada caso.
-6. Tocá el botón verde **"Commit changes..."**.
-7. En el cuadro que aparece, escribí qué cambiaste (por ejemplo, "Aumento de precios marzo") y tocá **"Commit changes"**.
+6. Tocá el botón verde **Confirmar cambios...** (Commit changes...).
+7. En el cuadro que aparece, escribí qué cambiaste (por ejemplo, "Aumento de precios marzo") y tocá de nuevo **Confirmar cambios** (Commit changes).
 8. Esperá **1 o 2 minutos** y la página ya está actualizada.
 
 ### ¿Cómo sé si salió bien?
 
-Entrá a la pestaña **"Actions"** del repositorio. El último cambio tiene que tener un **✅ verde**.
+Entrá a la pestaña **Acciones** (Actions) del repositorio, la del ícono ▶. El último cambio tiene que tener un **✅ verde**.
 
 - **✅ verde:** listo, ya está publicado.
 - **🟡 amarillo:** se está publicando, esperá un minuto.
-- **❌ rojo:** hubo un error y **la página sigue como estaba antes**. Tocá el ❌ → **"Revisar data.js"** y vas a ver un mensaje que explica qué corregir, por ejemplo: *"Servicio Rasurado Completo: el precio quedó en 26. ¿Lo escribiste con punto? Va sin punto: 26000"*. Corregilo con el lápiz y guardá de nuevo.
+- **❌ rojo:** hubo un error y **la página sigue como estaba antes**. Tocá el ❌ → **Revisar data.js** y vas a ver un mensaje que explica qué corregir, por ejemplo: *"Servicio Rasurado Completo: el precio quedó en 26. ¿Lo escribiste con punto? Va sin punto: 26000"*. Corregilo con el lápiz y guardá de nuevo.
 
 > Si en el celular todavía ves la versión vieja, recargá la página o esperá unos minutos. El navegador a veces guarda la versión anterior un rato.
 
@@ -128,8 +130,8 @@ Para que **un solo barbero** tenga otro horario (por ejemplo, Diego solo lunes y
 **Primero, subí su foto:**
 
 1. Prepará una foto **cuadrada**, con la cara centrada. El nombre del archivo va en minúsculas y sin espacios, por ejemplo `lucas.jpg`.
-2. En GitHub, entrá a la carpeta **`img`** → **"Add file"** → **"Upload files"**.
-3. Arrastrá la foto y tocá **"Commit changes"**.
+2. En GitHub, entrá a la carpeta **`img`** → **Agregar archivo** (Add file) → **Subir archivos** (Upload files).
+3. Arrastrá la foto y tocá **Confirmar cambios** (Commit changes).
 
 **Después, agregalo en `data.js`**, dentro de `profesionales`:
 
@@ -158,15 +160,15 @@ whatsapp: "5491162258491",
 
 El número va **solo con números**: `549`, el código de área sin el 0 y el número sin el 15. Por ejemplo, el `11 6225-8491` se escribe `"5491162258491"`.
 
-Las direcciones están en `sucursales`. En `mapa` va el link que da Google Maps con el botón **Compartir → Copiar vínculo**.
+Las direcciones están en `sucursales`. En `mapa` va el link que da Google Maps con el botón **Compartir** (Share) → **Copiar vínculo** (Copy link).
 
 ---
 
 ## Si algo salió mal y querés volver atrás
 
-1. Entrá a `data.js` y tocá **"History"** (arriba a la derecha).
+1. Entrá a `data.js` y tocá **Historial** (History), arriba a la derecha, el ícono del reloj 🕒.
 2. Buscá la última versión que andaba bien y abrila.
-3. Tocá **"..."** → **"View file"** y copiá todo el contenido.
+3. Tocá **"..."** → **Ver archivo** (View file) y copiá todo el contenido.
 4. Abrí `data.js` actual con el lápiz, borrá todo, pegá lo copiado y guardá.
 
 ---
