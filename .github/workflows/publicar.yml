@@ -36,12 +36,20 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.intento1.outputs.page_url || steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+      # A veces GitHub tarda unos segundos en tener listo el paquete:
+      # si el primer intento falla, espera y vuelve a intentar.
+      - id: intento1
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.intento1.outcome == 'failure'
+        run: sleep 30
       - id: deployment
+        if: steps.intento1.outcome == 'failure'
         uses: actions/deploy-pages@v4

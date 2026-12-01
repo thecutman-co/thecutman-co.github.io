@@ -1,89 +1,52 @@
-# Cómo publicar la página y entregársela a la barbería
+# Publicación y entrega de la página
 
-La página se publica con **GitHub Pages**: es **gratis**, no tiene abono mensual y el link lleva el nombre de la barbería.
+## Dónde está publicada
 
-## Qué link va a tener
+- **Link de la página:** https://thecutman-co.github.io
+- **Organización de GitHub:** [`thecutman-co`](https://github.com/thecutman-co)
+- **Repositorio:** [`thecutman-co/thecutman-co.github.io`](https://github.com/thecutman-co/thecutman-co.github.io)
+- **Costo:** gratis (GitHub Pages), sin abono mensual.
 
-| Opción | Link | Recomendada |
-|---|---|---|
-| **A.** Organización de GitHub `thecutmanco` | `https://thecutmanco.github.io` | ✅ Sí: el link lleva el nombre de la barbería. La creás desde tu cuenta y después se la pasás a los dueños |
-| **B.** Repositorio dentro de tu cuenta | `https://suarezzzsantiagoo-droid.github.io/thecutmanco/` | Sirve para mostrarla antes de vender |
-| **C.** Dominio propio (opcional) | `https://thecutman.com.ar` | Se puede sumar después. GitHub no cobra nada, solo se paga el dominio una vez por año en NIC Argentina |
-
-> El nombre `thecutmanco` puede estar ocupado en GitHub. En ese caso, probá `thecutmanco-ar` o `cutmanco`: el link sale de ese nombre.
+Cada vez que se guarda un cambio en el repositorio, GitHub **revisa `data.js`** y, si está bien, **publica la página sola** en 1 o 2 minutos. El avance se ve en la pestaña **Actions**: ✅ publicado, ❌ hay algo para corregir (la versión anterior sigue online).
 
 ---
 
-## Opción A, paso a paso (la recomendada)
+## Conectar Google Calendar
 
-Una **organización** es una cuenta de empresa gratis que se maneja desde tu propia cuenta de GitHub: no hace falta otro mail ni otra contraseña.
+Seguí [`INSTRUCCIONES-GOOGLE-CALENDAR.md`](INSTRUCCIONES-GOOGLE-CALENDAR.md) con la **cuenta de Google de la barbería**. Al final se pega la URL en `data.js` como `apiUrl`.
 
-### 1. Crear la organización
+Hasta que se haga, la página funciona **solo con WhatsApp**: se ofrecen todos los horarios del local, el cliente manda el pedido por WhatsApp y la barbería se lo confirma a mano.
 
-1. Con tu cuenta de GitHub, entrá a https://github.com/organizations/plan y elegí el plan **Free**.
-2. En **Organization name** escribí **`thecutmanco`**. Si aparece en rojo que está ocupado, probá `thecutmanco-ar`.
-3. En **Contact email** poné tu mail o el de la barbería.
-4. En "This organization belongs to", elegí **"My personal account"**.
-5. Aceptá los términos y tocá **Next**. Si te ofrece agregar miembros, tocá **Skip this step**.
+> Después de conectarlo, hacé **un turno de prueba real**: fijate que aparezca en el calendario y que llegue el mail de aviso, y después borralo.
 
-### 2. Crear el repositorio
+---
 
-1. Dentro de la organización, tocá **"Create a new repository"**.
-2. En **Repository name**, escribí exactamente **`thecutmanco.github.io`** (el nombre de la organización + `.github.io`).
-3. Elegí **Public**. Es necesario para que GitHub Pages sea gratis. No hay ningún dato privado en los archivos.
-4. **No** marques "Add a README". Tocá **"Create repository"**.
+## Entregar la página a los dueños
 
-### 3. Subir los archivos
-
-Hay dos formas:
-
-- **Que lo suba Claude (más fácil):** entrá a https://github.com/apps/claude/installations/select_target, elegí la organización **thecutmanco**, marcá **"All repositories"** y tocá **Install**. Después pedime que lo suba.
-- **A mano:** en el repositorio vacío, tocá **"uploading an existing file"** y arrastrá **todo el contenido** de la carpeta `thecutmanco` (no la carpeta en sí). Fijate que se suba la carpeta oculta **`.github`**: en Mac, para ver las carpetas ocultas se aprieta **Cmd + Shift + .** en el Finder.
-
-### 4. Activar la publicación
-
-1. En el repositorio, entrá a **Settings → Pages**.
-2. En **Build and deployment → Source**, elegí **"GitHub Actions"**.
-3. Entrá a la pestaña **Actions**. Si no arrancó sola, abrí **"Revisar y publicar"** y tocá **"Run workflow"**.
-4. En 1 o 2 minutos aparece el ✅ y la página queda online en `https://thecutmanco.github.io`.
-
-### 5. Conectar Google Calendar
-
-Seguí `INSTRUCCIONES-GOOGLE-CALENDAR.md` con la **cuenta de Google de la barbería**. Al final pegás la URL en `data.js` como `apiUrl`. Hasta que se haga, la página funciona **solo con WhatsApp**: se ofrecen todos los horarios del local, el cliente manda el pedido por WhatsApp y la barbería se lo confirma a mano.
-
-> Antes de entregarla, reservá **un turno de prueba real**, fijate que aparezca en el calendario y borralo.
-
-### 6. Entregar
-
-Para que la página quede a nombre de los dueños:
+Para que la página quede a nombre de ellos:
 
 1. Que creen su propia cuenta en https://github.com/signup (gratis) y te pasen su nombre de usuario.
-2. En la organización: **Settings → Members** (o la pestaña **People**) → **Invite member** → su usuario → rol **Owner**.
-3. Cuando acepten, ya son dueños de la página. Vos podés quedarte como miembro para darles soporte, o salir.
+2. En la organización, entrá a la pestaña **Personas** (People) → **Invitar miembro** (Invite member) → su usuario → rol **Propietario** (Owner).
+3. Cuando acepten la invitación, ya son dueños de la página. Vos podés quedarte como miembro para darles soporte, o salir.
 
 Y dales:
+
 - El acceso a la **cuenta de Google** donde está el calendario.
-- La guía **`GUIA-PARA-LOS-DUENOS.md`**, que GitHub muestra con formato al abrirla.
-- El link de la página, para poner en el Instagram (en la bio o en el Linktree, reemplazando el de AgendaPro).
+- La guía [`GUIA-PARA-LOS-DUENOS.md`](GUIA-PARA-LOS-DUENOS.md), para cambiar precios, servicios, barberos y horarios.
+- El link de la página, para el Instagram (bio o Linktree, en lugar del de AgendaPro) y para su perfil de Google Maps.
 
 ---
 
-## Opción B: mostrarla primero desde tu cuenta
+## (Opcional) Dominio propio
 
-1. En tu cuenta (`suarezzzsantiagoo-droid`), creá un repositorio **público** llamado **`thecutmanco`**.
-2. Seguí los pasos 3 y 4 de arriba.
-3. El link queda en `https://suarezzzsantiagoo-droid.github.io/thecutmanco/`.
+Si más adelante quieren un link como `thecutman.com.ar`:
 
-Cuando la vendas, podés **transferirles el repositorio**: Settings → General → abajo de todo, **"Transfer ownership"** → a la cuenta de la barbería. Después renombralo a `thecutmanco.github.io` para que el link quede como en la opción A.
-
----
-
-## Opción C: dominio propio (opcional)
-
-1. Comprá el dominio, por ejemplo `thecutman.com.ar`, en https://nic.ar.
-2. En GitHub: Settings → Pages → **Custom domain**, escribí el dominio y guardá.
+1. Comprá el dominio en https://nic.ar (se paga una vez por año).
+2. En el repositorio: **Configuración → Páginas → Dominio personalizado** (Settings → Pages → Custom domain), escribí el dominio y guardá.
 3. En NIC Argentina, configurá los DNS como indica la ayuda de GitHub ("Managing a custom domain for your GitHub Pages site").
-4. Activá **"Enforce HTTPS"** en Settings → Pages.
+4. Activá **Forzar HTTPS** (Enforce HTTPS).
+
+GitHub no cobra nada por esto: solo se paga el dominio.
 
 ---
 
@@ -92,6 +55,6 @@ Cuando la vendas, podés **transferirles el repositorio**: Settings → General 
 | Concepto | Costo |
 |---|---|
 | GitHub Pages (la página online) | Gratis |
-| Google Calendar + Apps Script (la agenda) | Gratis |
+| Google Calendar + Apps Script (la agenda y los avisos por mail) | Gratis |
 | WhatsApp, Google Maps | Gratis |
 | Dominio `.com.ar` (opcional) | Lo que cobre NIC Argentina por año |
