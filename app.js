@@ -8,7 +8,9 @@
     console.error("data.js no se pudo leer. Revisá que no falten comas, comillas o llaves.");
     return;
   }
-  const API = (D.apiUrl || "").trim();
+  // Sistema de turnos (Supabase Edge Functions). Vacío = modo WhatsApp sin sistema.
+  const RES = D.reservas || {};
+  const API = (RES.funcionesUrl || "").trim().replace(/\/$/, "");
   const $ = (s, el = document) => el.querySelector(s);
   // formato propio (igual en todos los navegadores): 30000 → $30.000
   const money = (n) => "$" + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -95,8 +97,8 @@
   ];
   const ANY = "any";
   const state = { step: 0, sucursal: null, servicio: null, fecha: null, hora: null, pro: null, asignado: null,
-    nombre: "", tel: "", nota: "", sending: false, error: "", footError: "" };
-  // Agenda de la sucursal: { status, busy: { [barberoId]: [[ini, fin], ...] }, all: [[ini, fin], ...] }
+    nombre: "", tel: "", nota: "", acepta: false, sending: false, error: "", footError: "", reserva: null };
+  // Horarios libres que devuelve el sistema: { status, clave, dias: { "2026-12-15": [{ hora, barberos }] } }
   let agenda = null;
 
   try {
@@ -125,7 +127,7 @@
   }
   function close() { modal.hidden = true; document.body.classList.remove("no-scroll"); }
   function reset() {
-    Object.assign(state, { step: 0, sucursal: null, servicio: null, fecha: null, hora: null, pro: null, asignado: null, nota: "", error: "", footError: "" });
+    Object.assign(state, { step: 0, sucursal: null, servicio: null, fecha: null, hora: null, pro: null, asignado: null, nota: "", acepta: false, error: "", footError: "", reserva: null });
   }
 
   document.querySelectorAll("[data-open-booking]").forEach((b) => b.addEventListener("click", () => open()));
@@ -230,27 +232,27 @@
             </span>
             <span class="opt-price">${money(priceOf(s))}</span>
           </button>`).join("")}</div>`).join("")}`;
-    bindOpts("servicio", () => { state.hora = null; state.pro = null; });
+    bindOpts("servicio", () => { state.hora = null; state.pro = null; agenda = null; });
   }
 
   /* --- Disponibilidad ---
-     Un horario está libre si al menos un barbero de la sucursal que hace ese servicio
-     trabaja a esa hora y no tiene nada en el calendario.
-     Con apiUrl se lee el Google Calendar; sin apiUrl se ofrecen todos los horarios del local
-     y el pedido llega por WhatsApp para que la barbería lo confirme. */
+     Con el sistema de turnos (API), los horarios libres los calcula el servidor: descuenta los turnos
+     confirmados y lo bloqueado en el Google Calendar de la barbería.
+     Sin sistema, se ofrecen todos los horarios del local y el pedido llega por WhatsApp. */
 
   async function loadAgenda(force) {
-    if (!API || (!force && agenda && agenda.status !== "error")) return;
-    agenda = { status: "loading", busy: {}, all: [] };
-    const from = new Date(); from.setHours(0, 0, 0, 0);
-    const to = new Date(from); to.setDate(to.getDate() + D.diasVisibles + 1);
+    if (!API) return;
+    const clave = state.sucursal + "|" + state.servicio;
+    if (!force && agenda && agenda.clave === clave && agenda.status !== "error") return;
+    agenda = { status: "loading", clave, dias: {} };
     try {
-      const r = await fetch(`${API}?action=busy&from=${from.getTime()}&to=${to.getTime()}`);
+      const q = new URLSearchParams({ sucursal: state.sucursal, servicio: state.servicio, desde: isoDate(new Date()), dias: String(D.diasVisibles) });
+      const r = await fetch(`${API}/disponibilidad?${q}`);
       const j = await r.json();
       if (!j.ok) throw new Error(j.error || "error");
-      agenda = { status: "ok", busy: j.busy || {}, all: j.all || [] };
+      if (agenda.clave === clave) agenda = { status: "ok", clave, dias: j.dias || {} };
     } catch (e) {
-      agenda = { status: "error", busy: {}, all: [] };
+      if (agenda.clave === clave) agenda = { status: "error", clave, dias: {} };
     }
     if (state.step === 2 && !modal.hidden) render();
   }
@@ -266,15 +268,13 @@
     const h = (p.horarios || D.horarios)[parseISO(iso).getDay()];
     return !!h && toMin(hora) >= h[0] * 60 && toMin(hora) + dur <= h[1] * 60;
   }
-  function ocupado(p, iso, hora, dur) {
-    if (!API) return false;  // sin Google Calendar no hay ocupados: la barbería confirma por WhatsApp
-    const s = slotStart(iso, hora).getTime(), e = s + dur * 60000;
-    const overlap = ([bs, be]) => s < be && e > bs;
-    return (agenda.busy[p.id] || []).some(overlap) || agenda.all.some(overlap);
-  }
   function libres(iso, hora) {
     const srv = getSrv();
-    return prosFor(srv).filter((p) => trabaja(p, iso, hora, srv.min) && !ocupado(p, iso, hora, srv.min));
+    if (API) {
+      const slot = ((agenda && agenda.dias[iso]) || []).find((x) => x.hora === hora);
+      return slot ? prosFor(srv).filter((p) => slot.barberos.includes(p.id)) : [];
+    }
+    return prosFor(srv).filter((p) => trabaja(p, iso, hora, srv.min));
   }
 
   function slotsFor(iso) {
@@ -294,9 +294,10 @@
   /* Paso 2: día y hora */
   function renderFecha() {
     if (API) {
-      if (!agenda || agenda.status === "loading") {
+      const clave = state.sucursal + "|" + state.servicio;
+      if (!agenda || agenda.clave !== clave || agenda.status === "loading") {
         body.innerHTML = `<p class="empty"><span class="spinner"></span>Buscando horarios disponibles…</p>`;
-        if (!agenda) loadAgenda();
+        if (!agenda || agenda.clave !== clave) loadAgenda();
         return;
       }
       if (agenda.status === "error") {
@@ -398,11 +399,23 @@
 </label>
       <label class="field"><span>Comentario (opcional)</span>
         <textarea id="in-nota" rows="2" maxlength="300" placeholder="Algo que debamos saber">${esc(state.nota)}</textarea></label>
-      <p class="policy">Si no podés venir, avisanos con anticipación así liberamos el turno.</p>`;
+      ${API ? `
+      <div class="hp" aria-hidden="true"><label>Empresa <input id="in-empresa" name="empresa" tabindex="-1" autocomplete="off"></label></div>
+      <label class="check" id="f-acepta">
+        <input type="checkbox" id="in-acepta" ${state.acepta ? "checked" : ""}>
+        <span>Acepto la <a href="privacidad/" target="_blank" rel="noopener">política de privacidad</a>: usamos tu nombre y WhatsApp solo para tu turno.</span>
+      </label>
+      <p class="policy">Podés cancelar online hasta ${esc(String(RES.plazoCancelacionHoras ?? 2))} horas antes. Después, escribinos por WhatsApp.</p>` : `
+      <p class="policy">Si no podés venir, avisanos con anticipación así liberamos el turno.</p>`}`;
     ["nombre", "tel", "nota"].forEach((k) => $("#in-" + k).addEventListener("input", (e) => {
       state[k] = e.target.value; const f = $("#f-" + k); if (f) f.classList.remove("invalid");
       if (state.footError) { state.footError = ""; renderSummary(); }
     }));
+    const acepta = $("#in-acepta");
+    if (acepta) acepta.addEventListener("change", () => {
+      state.acepta = acepta.checked; $("#f-acepta").classList.remove("invalid");
+      if (state.footError) { state.footError = ""; renderSummary(); }
+    });
   }
   // No se abre WhatsApp si falta el horario, el nombre o un teléfono de al menos 8 dígitos.
   function validate() {
@@ -414,10 +427,13 @@
     const okN = state.nombre.trim().length >= 2, okT = state.tel.replace(/\D/g, "").length >= 8;
     $("#f-nombre").classList.toggle("invalid", !okN);
     $("#f-tel").classList.toggle("invalid", !okT);
+    const okA = !API || state.acepta;
+    if (API) $("#f-acepta").classList.toggle("invalid", !okA);
     if (!okN) { state.footError = "Te falta completar tu nombre."; $("#in-nombre").focus(); }
     else if (!okT) { state.footError = "Revisá tu número de WhatsApp."; $("#in-tel").focus(); }
+    else if (!okA) { state.footError = "Tenés que aceptar la política de privacidad."; $("#in-acepta").focus(); }
     renderSummary();
-    return okN && okT;
+    return okN && okT && okA;
   }
 
   function guardarCliente() {
@@ -438,31 +454,31 @@
     guardarCliente();
     state.error = "";
     if (API) {
+      const pro = finalPro(), empresa = ($("#in-empresa") || {}).value || "";
       state.sending = true; render();
-      const srv = getSrv(), pro = finalPro(), suc = getSuc(), start = slotStart(state.fecha, state.hora).getTime();
       try {
-        // text/plain evita el "preflight" de CORS con Google Apps Script
-        const r = await fetch(API, { method: "POST", body: JSON.stringify({
-          pro: pro.id, start, min: srv.min,
-          servicio: srv.nombre, precio: priceOf(srv), sucursal: suc.nombre + " — " + suc.direccion,
-          nombre: state.nombre.trim(), tel: state.tel.trim(), nota: state.nota.trim(),
-        }) });
+        const r = await fetch(`${API}/reservar`, {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            sucursal: state.sucursal, servicio: state.servicio, barbero: pro.id, fecha: state.fecha, hora: state.hora,
+            nombre: state.nombre.trim(), telefono: state.tel.trim(), nota: state.nota.trim(), acepta: state.acepta, empresa,
+          }),
+        });
         const j = await r.json();
         state.sending = false;
         if (!j.ok) {
+          state.error = j.mensaje || "No pudimos reservar el turno. Probá de nuevo o escribinos por WhatsApp.";
           if (j.error === "ocupado") {
-            state.error = `${pro.nombre} se acaba de ocupar a las ${state.hora}. Elegí otro horario o barbero.`;
-            state.pro = null; state.step = 2; loadAgenda(true);
-          } else {
-            state.error = "No pudimos reservar el turno (" + j.error + "). Probá de nuevo o escribinos por WhatsApp.";
+            // Alguien lo reservó primero: se vuelven a cargar los horarios libres.
+            state.hora = null; state.pro = null; state.step = 2; agenda = null;
           }
           render(); return;
         }
-        // el turno nuevo ya cuenta como ocupado
-        (agenda.busy[pro.id] = agenda.busy[pro.id] || []).push([start, start + srv.min * 60000]);
+        state.reserva = j;
+        agenda = null;  // la próxima vez se vuelven a pedir los horarios (este ya no está libre)
       } catch (e) {
         state.sending = false;
-        state.error = "Sin conexión con la agenda. Probá de nuevo o escribinos por WhatsApp.";
+        state.error = "No pudimos conectarnos con la agenda. Probá de nuevo o escribinos por WhatsApp.";
         render(); return;
       }
     }
@@ -504,9 +520,14 @@
       + "&location=" + encodeURIComponent(suc.nombre + ", " + suc.direccion);
   }
 
+  // Mensajes de WhatsApp del turno reservado (al número de la barbería).
+  const mensajeTurno = (r) => `Hola! Reservé un turno: ${r.turno.servicio} el ${r.turno.dia} a las ${r.turno.hora}. Código ${r.codigo}. Link para cancelar: ${r.cancelarUrl}`;
+  const mensajeCancelar = (r) => `Hola, quiero cancelar mi turno ${r.codigo} del ${r.turno.dia} a las ${r.turno.hora}`;
+
   /* Paso 5: listo */
   function renderDone() {
     const srv = getSrv(), pro = finalPro(), suc = getSuc();
+    if (API && state.reserva) return renderReservado(srv, pro, suc, state.reserva);
     body.innerHTML = `
       <div class="done">
         <div class="done-icon">✓</div>
@@ -532,5 +553,40 @@
     // "Cambiar algo": vuelve a la reserva con todo lo elegido, para modificar lo que haga falta
     const cambiar = $("#cambiar");
     if (cambiar) cambiar.addEventListener("click", () => { state.step = 1; render(); });
+  }
+
+  // Turno reservado en el sistema: código, link para cancelar y WhatsApp.
+  function renderReservado(srv, pro, suc, r) {
+    body.innerHTML = `
+      <div class="done">
+        <div class="done-icon">✓</div>
+        <h3>Te esperamos, ${esc(state.nombre.trim().split(" ")[0])}.</h3>
+        <p>Tu turno quedó reservado. Guardá el código y el link para cancelar.</p>
+        <div class="code-box"><span>Código de turno</span><b id="codigo-turno">${esc(r.codigo)}</b></div>
+        <div class="ticket">
+          <div class="ticket-head">${avatar(pro)}<div><p class="eyebrow" style="margin-bottom:6px">${esc(suc.nombre)}</p><h3>${esc(srv.nombre)}</h3></div></div>
+          <div class="ticket-row"><span>Día</span><b>${fmtFechaLarga(state.fecha)}</b></div>
+          <div class="ticket-row"><span>Hora</span><b>${state.hora} hs · ${srv.min} min</b></div>
+          <div class="ticket-row"><span>Barbero</span><b>${esc(pro.nombre)}</b></div>
+          <div class="ticket-row"><span>Dirección</span><b>${esc(suc.direccion)}</b></div>
+          <div class="ticket-row ticket-total"><span>Total</span><b>${money(priceOf(srv))}</b></div>
+        </div>
+        <div class="cancel-box">
+          <span>Link para cancelar (hasta ${esc(String(r.turno.plazoCancelacionHoras))} horas antes)</span>
+          <a id="link-cancelar" href="${esc(r.cancelarUrl)}" target="_blank" rel="noopener">${esc(r.cancelarUrl)}</a>
+          <button class="btn btn-ghost btn-sm" id="copiar-link" type="button">Copiar link</button>
+        </div>
+        <div class="actions">
+          <a class="btn btn-gold" id="wa-turno" href="${waLink(mensajeTurno(r))}" target="_blank" rel="noopener">Recibir mi turno por WhatsApp</a>
+          <a class="btn btn-ghost" href="${gcalLink()}" target="_blank" rel="noopener">Agregar a mi Google Calendar</a>
+          <a class="btn btn-ghost" href="${suc.mapa}" target="_blank" rel="noopener">Cómo llegar</a>
+        </div>
+        <p class="note late-cancel">¿Ya pasó el plazo para cancelar? <a id="wa-cancelar" href="${waLink(mensajeCancelar(r))}" target="_blank" rel="noopener">Cancelar por WhatsApp</a></p>
+      </div>`;
+    $("#copiar-link").addEventListener("click", async () => {
+      const b = $("#copiar-link");
+      try { await navigator.clipboard.writeText(r.cancelarUrl); b.textContent = "¡Copiado!"; }
+      catch (e) { const sel = getSelection(), rg = document.createRange(); rg.selectNodeContents($("#link-cancelar")); sel.removeAllRanges(); sel.addRange(rg); b.textContent = "Seleccionado: copialo"; }
+    });
   }
 })();

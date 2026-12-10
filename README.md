@@ -9,7 +9,7 @@ Página web de **The Cutman Co. — Barber & Outfitters** (Tigre, Buenos Aires) 
 | Para | Guía |
 |---|---|
 | Los dueños: cambiar precios, servicios, barberos, fotos y horarios | [GUIA-PARA-LOS-DUENOS.md](GUIA-PARA-LOS-DUENOS.md) |
-| Conectar la agenda con Google Calendar | [INSTRUCCIONES-GOOGLE-CALENDAR.md](INSTRUCCIONES-GOOGLE-CALENDAR.md) |
+| Activar el sistema de turnos (Supabase + Google Calendar) | [CONFIGURAR-RESERVAS.md](CONFIGURAR-RESERVAS.md) |
 | Publicar la página gratis y entregarla | [PUBLICAR-Y-ENTREGAR.md](PUBLICAR-Y-ENTREGAR.md) |
 
 ## Archivos
@@ -19,7 +19,9 @@ Página web de **The Cutman Co. — Barber & Outfitters** (Tigre, Buenos Aires) 
 | `data.js` | **Lo único que se edita normalmente:** precios, servicios, barberos, sucursales, horarios y WhatsApp |
 | `img/` | Fotos |
 | `index.html`, `styles.css`, `app.js` | La página: diseño y funcionamiento |
-| `google-apps-script/Code.gs` | La conexión con Google Calendar, que se pega en script.google.com |
+| `cancelar/`, `privacidad/` | Página para cancelar un turno con su link y política de privacidad |
+| `supabase/` | Sistema de turnos: base de datos (`migrations/`), funciones (`functions/`) y pruebas (`tests/`) |
+| `scripts/generar-config-funciones.js` | Pasa los datos de `data.js` a las funciones del sistema de turnos |
 | `scripts/validar-datos.js` | Revisa `data.js` antes de publicar |
 | `.github/workflows/publicar.yml` | Revisa y publica automáticamente en GitHub Pages |
 
@@ -29,7 +31,7 @@ Abrí `index.html` en el navegador.
 
 ## Cómo llegan los turnos
 
-- **Sin Google Calendar** (`apiUrl` vacío en `data.js`): se ofrecen todos los horarios del local. Al confirmar, se abre WhatsApp con el pedido ya escrito, listo para mandarlo al número de la barbería, y la barbería responde confirmando. No hace falta servidor.
-- **Con Google Calendar**: solo se muestran los horarios libres de cada barbero y el turno queda agendado solo.
+- **Con el sistema de turnos** (`reservas.funcionesUrl` en `data.js`): solo se muestran los horarios libres (descuenta los turnos reservados y lo bloqueado en el Google Calendar de la barbería). Al reservar, el horario queda bloqueado, se crea el evento en el calendario y el cliente recibe un código, un link para cancelar y un botón de WhatsApp.
+- **Sin el sistema** (`funcionesUrl` vacío): se ofrecen todos los horarios del local y el pedido llega por WhatsApp para que la barbería lo confirme.
 
 El número de WhatsApp está en un solo lugar: `whatsapp` en `data.js`.

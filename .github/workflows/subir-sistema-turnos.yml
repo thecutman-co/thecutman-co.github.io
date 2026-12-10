@@ -1,0 +1,47 @@
+# Sube la base de datos y las funciones del sistema de turnos a Supabase, sin instalar nada en la compu.
+# Se ejecuta a mano: pestaña Acciones (Actions) → "Subir sistema de turnos" → Ejecutar flujo de trabajo (Run workflow).
+# Necesita 3 secrets del repositorio (ver CONFIGURAR-RESERVAS.md):
+#   SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD
+name: Subir sistema de turnos
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  subir:
+    name: Base de datos y funciones
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Revisar que estén los 3 secrets
+        run: |
+          for v in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF SUPABASE_DB_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Falta el secret $v (ver CONFIGURAR-RESERVAS.md)"; exit 1; fi
+          done
+      - name: Revisar que el sistema tenga los mismos datos que data.js
+        run: node scripts/generar-config-funciones.js --revisar
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Conectar con el proyecto de Supabase
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+      - name: Crear o actualizar la base de datos (tabla turnos)
+        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
+      - name: Subir las funciones (disponibilidad, reservar, cancelar)
+        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Probar que respondan
+        run: |
+          URL="https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/disponibilidad?sucursal=ven&servicio=shaver&dias=1"
+          echo "Probando $URL"
+          curl -sS --fail-with-body "$URL" | head -c 400; echo
+          echo "La dirección para data.js es: https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1"

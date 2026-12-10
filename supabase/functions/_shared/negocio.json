@@ -1,0 +1,136 @@
+{
+  "nombre": "The Cutman Co.",
+  "whatsapp": "5491162258491",
+  "zonaHoraria": "America/Argentina/Buenos_Aires",
+  "intervaloMin": 30,
+  "diasVisibles": 14,
+  "anticipacionMin": 30,
+  "plazoCancelacionMin": 120,
+  "maxReservasPorTelefonoDia": 3,
+  "horarios": {
+    "0": null,
+    "1": [
+      10,
+      20
+    ],
+    "2": [
+      10,
+      20
+    ],
+    "3": [
+      10,
+      20
+    ],
+    "4": [
+      10,
+      20
+    ],
+    "5": [
+      10,
+      20
+    ],
+    "6": [
+      10,
+      19
+    ]
+  },
+  "sucursales": [
+    {
+      "id": "ven",
+      "nombre": "VEN Street Center",
+      "direccion": "Av. Italia 4950, Local 33 — Benavídez, Tigre"
+    },
+    {
+      "id": "vila",
+      "nombre": "Vila Terra",
+      "direccion": "Boulevard de Todos los Santos 100, Local 25 — Tigre"
+    }
+  ],
+  "profesionales": [
+    {
+      "id": "javier",
+      "nombre": "Javier",
+      "sucursales": [
+        "ven"
+      ]
+    },
+    {
+      "id": "diego",
+      "nombre": "Diego",
+      "sucursales": [
+        "ven"
+      ]
+    },
+    {
+      "id": "tadeo",
+      "nombre": "Tadeo",
+      "sucursales": [
+        "vila"
+      ]
+    },
+    {
+      "id": "emiliano",
+      "nombre": "Emiliano",
+      "sucursales": [
+        "vila"
+      ]
+    }
+  ],
+  "servicios": [
+    {
+      "id": "corte-diseno",
+      "nombre": "Corte + Diseño + Lavado",
+      "min": 30
+    },
+    {
+      "id": "corte-limpieza",
+      "nombre": "Corte de Adulto + Limpieza Facial + Lavado",
+      "min": 30
+    },
+    {
+      "id": "shaver",
+      "nombre": "Corte & Barba Shaver (express) + Limpieza Facial",
+      "min": 30
+    },
+    {
+      "id": "cb-limpieza",
+      "nombre": "Corte & Barba c/ Toalla Caliente + Limpieza Facial + Lavado",
+      "min": 45
+    },
+    {
+      "id": "cb-color",
+      "nombre": "Corte & Barba c/ Toalla Caliente + Color p/ Barba",
+      "min": 45
+    },
+    {
+      "id": "barba-toalla",
+      "nombre": "Barba c/ Toalla Caliente",
+      "min": 30
+    },
+    {
+      "id": "afeitado",
+      "nombre": "Afeitado Tradicional (toalla caliente a navaja)",
+      "min": 30
+    },
+    {
+      "id": "rasurado",
+      "nombre": "Rasurado Completo",
+      "min": 30
+    },
+    {
+      "id": "nino",
+      "nombre": "Corte de Niño (-14) + Lavado",
+      "min": 30
+    },
+    {
+      "id": "dos-ninos",
+      "nombre": "2 Cortes Niños + Lavado",
+      "min": 45
+    },
+    {
+      "id": "adulto-nino",
+      "nombre": "Corte Adulto & Niño + Lavado",
+      "min": 45
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Archivos locales de Supabase y claves: nunca se suben
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+.env
+*.json.key
+cuenta-de-servicio*.json

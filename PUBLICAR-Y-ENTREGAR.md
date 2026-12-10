@@ -11,13 +11,13 @@ Cada vez que se guarda un cambio en el repositorio, GitHub **revisa `data.js`** 
 
 ---
 
-## Conectar Google Calendar
+## Sistema de turnos (Supabase + Google Calendar)
 
-Seguí [`INSTRUCCIONES-GOOGLE-CALENDAR.md`](INSTRUCCIONES-GOOGLE-CALENDAR.md) con la **cuenta de Google de la barbería**. Al final se pega la URL en `data.js` como `apiUrl`.
+Seguí [`CONFIGURAR-RESERVAS.md`](CONFIGURAR-RESERVAS.md). Al final se pega la dirección de las funciones en `data.js` como `reservas.funcionesUrl`.
 
 Hasta que se haga, la página funciona **solo con WhatsApp**: se ofrecen todos los horarios del local, el cliente manda el pedido por WhatsApp y la barbería se lo confirma a mano.
 
-> Después de conectarlo, hacé **un turno de prueba real**: fijate que aparezca en el calendario y que llegue el mail de aviso, y después borralo.
+> Después de conectarlo, hacé **un turno de prueba real**: fijate que aparezca en el calendario, cancelalo con el link y revisá que se borre.
 
 ---
 
@@ -55,6 +55,7 @@ GitHub no cobra nada por esto: solo se paga el dominio.
 | Concepto | Costo |
 |---|---|
 | GitHub Pages (la página online) | Gratis |
-| Google Calendar + Apps Script (la agenda y los avisos por mail) | Gratis |
+| Supabase (base de datos y funciones, plan gratis) | Gratis |
+| Google Calendar | Gratis |
 | WhatsApp, Google Maps | Gratis |
 | Dominio `.com.ar` (opcional) | Lo que cobre NIC Argentina por año |

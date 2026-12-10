@@ -13,10 +13,14 @@ window.CUTMAN = {
   promo: "10% OFF reservando online",   // dejar "" si no hay promoción
   promoCorto: "10% OFF",                // versión corta para el botón del celular
 
-  /* Google Calendar (uno solo para toda la barbería):
-     pegá acá la URL de la "Aplicación web" de Google Apps Script
-     (ver INSTRUCCIONES-GOOGLE-CALENDAR.md). Vacío = sin calendario: se ofrecen todos los horarios y el pedido llega por WhatsApp. */
-  apiUrl: "",
+  /* Sistema de turnos (Supabase). Ver CONFIGURAR-RESERVAS.md.
+     funcionesUrl vacío = sin sistema: se ofrecen todos los horarios y el pedido llega por WhatsApp. */
+  reservas: {
+    funcionesUrl: "",            // ej: "https://abcdefgh.supabase.co/functions/v1"
+    plazoCancelacionHoras: 2,    // se puede cancelar online hasta esta cantidad de horas antes
+    anticipacionMinutos: 30,     // no se ofrecen turnos que empiecen antes de esto
+    maxReservasPorTelefonoDia: 3,
+  },
 
   horarios: {
     // 0 = domingo ... 6 = sábado. [apertura, cierre] en horas

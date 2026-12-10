@@ -1,0 +1,13 @@
+# Configuración de Supabase para el sistema de turnos de The Cutman Co.
+# Las funciones son públicas (la página las llama sin ninguna clave):
+# la seguridad está en que validan todo y en que la tabla tiene RLS sin acceso público.
+project_id = "thecutman-co"
+
+[functions.disponibilidad]
+verify_jwt = false
+
+[functions.reservar]
+verify_jwt = false
+
+[functions.cancelar]
+verify_jwt = false

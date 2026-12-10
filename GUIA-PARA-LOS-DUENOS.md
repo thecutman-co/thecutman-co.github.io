@@ -116,7 +116,7 @@ Los números de la izquierda son los días: **1 = lunes, 2 = martes, 3 = miérco
 
 Por ejemplo, para abrir los domingos de 11 a 15: `0: [11, 15],`
 
-> ⚠️ Si la página está conectada a Google Calendar, el mismo cambio también hay que hacerlo en `HORARIOS`, dentro del script de Google. Ver `INSTRUCCIONES-GOOGLE-CALENDAR.md`.
+> ⚠️ Los horarios también los usa el sistema de turnos. Después de guardar, avisale a quien hizo la página para que lo actualice (2 minutos). Hasta entonces, GitHub no publica el cambio y lo avisa en **Acciones** (Actions).
 
 Para que **un solo barbero** tenga otro horario (por ejemplo, Diego solo lunes y sábados), agregale `horarios` en su renglón:
 
@@ -142,7 +142,7 @@ Para que **un solo barbero** tenga otro horario (por ejemplo, Diego solo lunes y
 - **`sucursales`:** `["ven"]` = VEN Street Center, `["vila"]` = Vila Terra, `["ven", "vila"]` = las dos.
 - Sin foto, poné `foto: null` y se muestra su inicial.
 
-> ⚠️ Si la página está conectada a Google Calendar, agregalo también en `BARBEROS`, dentro del script de Google, con el mismo `id`.
+> ⚠️ Los barberos también los usa el sistema de turnos. Después de guardar, avisale a quien hizo la página para que lo actualice (2 minutos). Hasta entonces, GitHub no publica el cambio y lo avisa en **Acciones** (Actions).
 
 ## 8. Sacar a un barbero
 
@@ -172,6 +172,11 @@ Las direcciones están en `sucursales`. En `mapa` va el link que da Google Maps 
 4. Abrí `data.js` actual con el lápiz, borrá todo, pegá lo copiado y guardá.
 
 ---
+
+## Qué pueden cambiar ustedes y qué necesita una actualización del sistema
+
+- **Lo cambian ustedes y se publica solo:** precios, nombres de los servicios, descripciones, promo, fotos, WhatsApp, direcciones.
+- **Necesita actualizar el sistema de turnos** (avisarle a quien hizo la página): servicios nuevos o borrados, duraciones, barberos nuevos, en qué sucursal atiende cada uno y horarios. Si cambian algo de esto, GitHub no publica y lo avisa con un ❌ en **Acciones** (Actions), así los turnos nunca quedan desfasados.
 
 ## Turnos del día a día
 

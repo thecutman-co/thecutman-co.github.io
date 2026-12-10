@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Política de privacidad — The Cutman Co.</title>
+  <meta name="theme-color" content="#0c0a08">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0a08'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' font-weight='700' text-anchor='middle' fill='%23c9a26a'%3EC%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a href="../" class="brand" aria-label="The Cutman Co. — inicio">
+    <span class="brand-the">THE</span>
+    <span class="brand-name">CUTMAN</span>
+    <span class="brand-co">CO.</span>
+  </a>
+  <a class="btn btn-gold btn-sm" href="../">Reservar</a>
+</header>
+<main class="page-simple legal">
+  <p class="eyebrow">The Cutman Co.</p>
+  <h1>Política de privacidad</h1>
+  <p class="lead">Cómo usamos los datos que nos dejás al reservar un turno.</p>
+
+  <h2>Qué datos pedimos</h2>
+  <p>Solo tu <b>nombre</b> y tu <b>número de WhatsApp</b>, y un comentario si querés dejarlo. También guardamos el turno que elegiste (servicio, barbero, sucursal, día y hora).</p>
+
+  <h2>Para qué los usamos</h2>
+  <ul>
+    <li>Para reservar y administrar tu turno, y para que el barbero lo vea en su agenda.</li>
+    <li>Para contactarte por WhatsApp si hay que confirmar, reprogramar o avisarte algo sobre ese turno.</li>
+  </ul>
+  <p>No los usamos para publicidad, no los vendemos y no los compartimos con nadie más.</p>
+
+  <h2>Dónde se guardan</h2>
+  <p>En la base de datos del sistema de turnos (Supabase) y en el calendario de Google de la barbería. Solo puede verlos la barbería.</p>
+
+  <h2>Cuánto tiempo los guardamos</h2>
+  <p>Mientras sea necesario para atenderte y llevar el registro de turnos. Si querés que los borremos antes, pedínoslo.</p>
+
+  <h2>Tus derechos</h2>
+  <p>Podés pedirnos en cualquier momento ver, corregir o borrar tus datos, escribiéndonos por <a id="wa-privacidad" href="#" target="_blank" rel="noopener">WhatsApp</a>. Tenés estos derechos según la Ley 25.326 de Protección de Datos Personales. La Agencia de Acceso a la Información Pública es el organismo de control de esa ley y atiende las denuncias por incumplimientos.</p>
+
+  <p style="margin-top:32px"><a class="btn btn-ghost" href="../">Volver a la página</a></p>
+</main>
+<script src="../data.js"></script>
+<script>
+  (function () {
+    var D = window.CUTMAN || window.NEGOCIO;
+    if (D && D.whatsapp) document.getElementById("wa-privacidad").href = "https://wa.me/" + D.whatsapp;
+  })();
+</script>
+</body>
+</html>

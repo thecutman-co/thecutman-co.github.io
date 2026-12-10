@@ -1,0 +1,22 @@
+# En el plan gratis, Supabase pausa los proyectos que pasan una semana sin uso.
+# Esto consulta los horarios cada 3 días para que el sistema de turnos nunca se pause.
+name: Mantener activo el sistema de turnos
+
+on:
+  schedule:
+    - cron: "17 13 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  consultar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Consultar horarios
+        run: |
+          URL=$(node -e 'const vm=require("vm"),fs=require("fs");const c={window:{}};vm.runInNewContext(fs.readFileSync("data.js","utf8"),c);const D=c.window.CUTMAN||c.window.NEGOCIO;process.stdout.write((D.reservas&&D.reservas.funcionesUrl)||"")')
+          if [ -z "$URL" ]; then echo "El sistema de turnos todavía no está configurado."; exit 0; fi
+          curl -sS --fail "$URL/disponibilidad?sucursal=ven&servicio=shaver&dias=1" -o /dev/null && echo "Sistema de turnos activo ✅"

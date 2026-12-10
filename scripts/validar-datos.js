@@ -45,7 +45,11 @@ const idsUnicos = (arr, nombre) => {
 // 2. Datos generales
 if (typeof D.nombre !== "string" || !D.nombre.trim()) err('Falta "nombre".');
 if (!/^\d{10,15}$/.test(String(D.whatsapp || ""))) err('"whatsapp" tiene que ser solo números con código de país, ej: "5491162258491".');
-if (D.apiUrl && !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(D.apiUrl)) err('"apiUrl" no parece una URL de Google Apps Script (tiene que terminar en /exec).');
+const R = D.reservas || {};
+if (R.funcionesUrl && !/^https:\/\/[a-z0-9-]+\.supabase\.co\/functions\/v1$/.test(R.funcionesUrl)) err('"reservas.funcionesUrl" tiene que ser como "https://abcdefgh.supabase.co/functions/v1" (sin barra al final).');
+if (!esNum(R.plazoCancelacionHoras) || R.plazoCancelacionHoras < 0 || R.plazoCancelacionHoras > 72) err('"reservas.plazoCancelacionHoras" tiene que ser un número de horas entre 0 y 72.');
+if (!esNum(R.anticipacionMinutos) || R.anticipacionMinutos < 0 || R.anticipacionMinutos > 1440) err('"reservas.anticipacionMinutos" tiene que ser un número de minutos.');
+if (!esNum(R.maxReservasPorTelefonoDia) || R.maxReservasPorTelefonoDia < 1 || R.maxReservasPorTelefonoDia > 20) err('"reservas.maxReservasPorTelefonoDia" tiene que ser un número entre 1 y 20.');
 if (!esNum(D.intervaloMin) || D.intervaloMin < 5 || D.intervaloMin > 120) err('"intervaloMin" tiene que ser un número entre 5 y 120.');
 if (!esNum(D.diasVisibles) || D.diasVisibles < 1 || D.diasVisibles > 60) err('"diasVisibles" tiene que ser un número entre 1 y 60.');
 
