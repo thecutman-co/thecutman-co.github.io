@@ -16,10 +16,11 @@
   <link rel="apple-touch-icon" href="img/javier.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div class="fondo" aria-hidden="true"></div>
 
 <header class="topbar">
   <a href="#" class="brand" aria-label="The Cutman Co. — inicio">
@@ -27,53 +28,74 @@
     <span class="brand-name">CUTMAN</span>
     <span class="brand-co">CO.</span>
   </a>
+  <nav class="nav" aria-label="Secciones">
+    <a href="#ritual">El ritual</a>
+    <a href="#equipo">Equipo</a>
+    <a href="#servicios">Servicios</a>
+    <a href="#sucursales">Sucursales</a>
+  </nav>
   <button class="btn btn-gold btn-sm" data-open-booking>Reservar</button>
 </header>
 
 <main>
   <!-- HERO -->
   <section class="hero">
-    <div class="hero-img" aria-hidden="true"></div>
     <div class="hero-glow" aria-hidden="true"></div>
-    <p class="eyebrow">Barber &amp; Outfitters · Tigre</p>
-    <h1>No venís solo a<br class="br-wide"> cortarte el pelo.</h1>
-    <p class="lead">Venís a vivir una <em>experiencia completa</em>.</p>
-    <div class="hero-cta">
-      <button class="btn btn-gold" data-open-booking>Reservá tu turno</button>
-      <a class="btn btn-ghost" id="wa-hero" target="_blank" rel="noopener">Escribinos por WhatsApp</a>
+    <div class="hero-text">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Barber &amp; Outfitters · Tigre</p>
+      <h1>No venís solo a<br class="br-wide"> <span class="metal">cortarte el pelo.</span></h1>
+      <p class="lead">Venís a vivir una <em>experiencia completa</em>.</p>
+      <div class="hero-cta">
+        <button class="btn btn-gold" data-open-booking>Reservá tu turno</button>
+        <a class="btn btn-ghost" id="wa-hero" target="_blank" rel="noopener">Escribinos por WhatsApp</a>
+      </div>
+      <ul class="hero-badges">
+        <li id="hero-rating"><span class="stars" aria-hidden="true">★★★★★</span> 5.0 · 220 reseñas</li>
+        <li id="hero-promo"><span class="tag">10% OFF</span> reservando online</li>
+        <li>Confirmación por WhatsApp</li>
+      </ul>
     </div>
-    <ul class="hero-badges">
-      <li id="hero-rating"><span class="stars" aria-hidden="true">★★★★★</span> 5.0 · 220 reseñas</li>
-      <li id="hero-promo"><span class="tag">10% OFF</span> reservando online</li>
-      <li>Confirmación por WhatsApp</li>
-    </ul>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="hero-img"></div>
+      <div class="hud hud-top"><span class="dot"></span>Agenda online · 24/7</div>
+      <div class="hud hud-bottom" id="hero-sucursales">VEN Street Center · Vila Terra</div>
+      <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+    </div>
+  </section>
+
+  <!-- DATOS -->
+  <section class="stats" aria-label="The Cutman Co. en números">
+    <div class="stat" data-reveal><b id="stat-rating">5.0</b><span id="stat-rating-label">220 reseñas</span></div>
+    <div class="stat" data-reveal><b id="stat-sucursales">2</b><span>Sucursales en Tigre</span></div>
+    <div class="stat" data-reveal><b id="stat-equipo">4</b><span>Barberos</span></div>
+    <div class="stat" data-reveal><b id="stat-servicios">11</b><span>Servicios</span></div>
   </section>
 
   <!-- RITUAL -->
   <section class="section" id="ritual">
-    <p class="eyebrow">El ritual Cutman</p>
-    <h2>Te vas sintiéndote mejor<br>de lo que llegaste.</h2>
+    <div class="sec-head" data-reveal><span class="sec-index">01</span><p class="eyebrow">El ritual Cutman</p></div>
+    <h2 data-reveal>Te vas sintiéndote mejor<br> de lo que llegaste.</h2>
     <ol class="ritual">
-      <li><span class="step-num">Paso 01</span><h3>Diagnóstico personalizado</h3>
+      <li data-reveal><span class="step-num">Paso 01</span><h3>Diagnóstico personalizado</h3>
         <p>Analizamos tu cuero cabelludo, la forma de tu rostro y tu estilo de vida antes de tocar una tijera.</p></li>
-      <li><span class="step-num">Paso 02</span><h3>Lavado + relajación</h3>
+      <li data-reveal><span class="step-num">Paso 02</span><h3>Lavado + relajación</h3>
         <p>Doble lavado con productos antipollution, en un ritual pensado para que te desconectes por un rato.</p></li>
-      <li><span class="step-num">Paso 03</span><h3>Limpieza facial</h3>
+      <li data-reveal><span class="step-num">Paso 03</span><h3>Limpieza facial</h3>
         <p>Limpieza profunda y una capa final de hidratación, para que el resultado se note tanto como el corte.</p></li>
-      <li><span class="step-num">Paso 04</span><h3>Corte personalizado</h3>
+      <li data-reveal><span class="step-num">Paso 04</span><h3>Corte personalizado</h3>
         <p>Nada de rutina: cada milímetro responde a lo que vimos en vos.</p></li>
-      <li><span class="step-num">Paso 05</span><h3>Productos premium</h3>
+      <li data-reveal><span class="step-num">Paso 05</span><h3>Productos premium</h3>
         <p>Tónicos y bálsamos profesionales para el cuidado real de la piel y el cabello.</p></li>
     </ol>
   </section>
 
   <!-- EQUIPO -->
   <section class="section" id="equipo">
-    <p class="eyebrow">Nuestro equipo</p>
-    <h2>Dejá tu imagen en<br>manos expertas.</h2>
+    <div class="sec-head" data-reveal><span class="sec-index">02</span><p class="eyebrow">Nuestro equipo</p></div>
+    <h2 data-reveal>Dejá tu imagen en<br> manos expertas.</h2>
     <div class="team-wrap">
-      <figure class="team-photo"><img src="img/equipo.jpg" alt="El equipo de The Cutman Co." loading="lazy"></figure>
-      <div>
+      <figure class="team-photo" data-reveal><img src="img/equipo.jpg" alt="El equipo de The Cutman Co." loading="lazy"></figure>
+      <div data-reveal>
         <p class="team-text">Cada uno de ellos es una pieza fundamental de este engranaje. Elegí con quién te querés atender al reservar.</p>
         <div class="team" id="team"></div>
       </div>
@@ -82,31 +104,51 @@
 
   <!-- SERVICIOS -->
   <section class="section" id="servicios">
-    <p class="eyebrow">Servicios</p>
-    <h2>Elegí tu experiencia.</h2>
-    <div class="chips" id="menu-chips" role="tablist"></div>
-    <div class="menu" id="menu-list"></div>
+    <div class="sec-head" data-reveal><span class="sec-index">03</span><p class="eyebrow">Servicios</p></div>
+    <h2 data-reveal>Elegí tu experiencia.</h2>
+    <div class="servicios-panel" data-reveal>
+      <div class="chips" id="menu-chips" role="tablist"></div>
+      <div class="menu" id="menu-list"></div>
+    </div>
     <p class="note" id="menu-note"></p>
   </section>
 
   <!-- SUCURSALES -->
   <section class="section" id="sucursales">
-    <p class="eyebrow">Dónde estamos</p>
-    <h2 id="branches-title">Dos sucursales en Tigre.</h2>
-    <div class="branches" id="branches"></div>
-    <div class="hours" id="hours"></div>
+    <div class="sec-head" data-reveal><span class="sec-index">04</span><p class="eyebrow">Dónde estamos</p></div>
+    <h2 id="branches-title" data-reveal>Dos sucursales en Tigre.</h2>
+    <div class="branches" id="branches" data-reveal></div>
+    <div class="hours" id="hours" data-reveal></div>
   </section>
 
-  <section class="cta-final">
-    <h2>Hay cuidados que <em>no ves</em>.<br>Pero forman parte de <em>tu experiencia</em>.</h2>
-    <button class="btn btn-gold" data-open-booking>Reservá tu turno</button>
+  <section class="cta-final" data-reveal>
+    <div class="cta-card">
+      <p class="eyebrow">Reservá online · 10% OFF</p>
+      <h2>Hay cuidados que <em>no ves</em>.<br> Pero forman parte de <em>tu experiencia</em>.</h2>
+      <button class="btn btn-gold" data-open-booking>Reservá tu turno</button>
+    </div>
   </section>
 </main>
 
 <footer class="footer">
-  <div class="brand brand-footer"><span class="brand-the">THE</span><span class="brand-name">CUTMAN</span><span class="brand-co">CO.</span></div>
-  <p>Empresa adherida a descuentos DC-FIT.</p>
-  <p><a id="wa-footer" target="_blank" rel="noopener">WhatsApp</a> · <a id="ig-footer" target="_blank" rel="noopener">Instagram</a></p>
+  <div class="footer-grid">
+    <div>
+      <div class="brand brand-footer"><span class="brand-the">THE</span><span class="brand-name">CUTMAN</span><span class="brand-co">CO.</span></div>
+      <p>Barber &amp; Outfitters · Tigre, Buenos Aires.</p>
+      <p>Empresa adherida a descuentos DC-FIT.</p>
+    </div>
+    <div>
+      <p class="footer-title">Contacto</p>
+      <p><a id="wa-footer" target="_blank" rel="noopener">WhatsApp</a></p>
+      <p><a id="ig-footer" target="_blank" rel="noopener">Instagram</a></p>
+    </div>
+    <div>
+      <p class="footer-title">Turnos</p>
+      <p><a href="#" data-open-booking role="button">Reservar online</a></p>
+      <p><a href="privacidad/">Política de privacidad</a></p>
+    </div>
+  </div>
+  <p class="footer-legal">© <span id="anio">2026</span> The Cutman Co. Todos los derechos reservados.</p>
 </footer>
 
 <!-- Barra fija en el celular -->

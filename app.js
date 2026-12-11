@@ -68,6 +68,40 @@
 
   $("#menu-note").textContent = "Mismo precio con cualquier barbero y en las dos sucursales.";
 
+  // Datos de la portada, siempre desde data.js (nada inventado)
+  (function renderDatos() {
+    const set = (id, v) => { const el = $("#" + id); if (el) el.textContent = v; };
+    if (D.rating) { set("stat-rating", Number(D.rating.estrellas).toFixed(1) + " ★"); set("stat-rating-label", D.rating.resenas + " reseñas"); }
+    else { const el = $("#stat-rating"); if (el) el.parentElement.remove(); }
+    set("stat-sucursales", D.sucursales.length);
+    set("stat-equipo", D.profesionales.length);
+    set("stat-servicios", D.servicios.length);
+    set("hero-sucursales", D.sucursales.map((x) => x.nombre).join(" · "));
+    set("anio", new Date().getFullYear());
+  })();
+
+  // Animación suave al aparecer cada bloque (se desactiva si el sistema pide menos movimiento)
+  (function revelar() {
+    const els = document.querySelectorAll("[data-reveal]");
+    if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.documentElement.classList.add("js-reveal");
+    const io = new IntersectionObserver((entradas) => entradas.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); }
+    }), { rootMargin: "0px 0px -8% 0px" });
+    els.forEach((el) => io.observe(el));
+  })();
+
+  // Brillo que sigue al cursor sobre las tarjetas (solo con mouse)
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    document.addEventListener("pointermove", (e) => {
+      const card = e.target.closest && e.target.closest(".ritual li, .member, .branch, .stat, .cta-card");
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+      card.style.setProperty("--my", (e.clientY - r.top) + "px");
+    }, { passive: true });
+  }
+
   let menuCat = D.categorias[0].id;
   function renderMenu() {
     $("#menu-chips").innerHTML = D.categorias.map((c) =>
@@ -130,7 +164,7 @@
     Object.assign(state, { step: 0, sucursal: null, servicio: null, fecha: null, hora: null, pro: null, asignado: null, nota: "", acepta: false, error: "", footError: "", reserva: null });
   }
 
-  document.querySelectorAll("[data-open-booking]").forEach((b) => b.addEventListener("click", () => open()));
+  document.querySelectorAll("[data-open-booking]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); open(); }));
   $("#branches").addEventListener("click", (e) => {
     const b = e.target.closest("[data-book-branch]"); if (b) open(b.dataset.bookBranch);
   });
