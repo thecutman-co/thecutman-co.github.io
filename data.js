@@ -16,7 +16,7 @@ window.CUTMAN = {
   /* Sistema de turnos (Supabase). Ver CONFIGURAR-RESERVAS.md.
      funcionesUrl vacío = sin sistema: se ofrecen todos los horarios y el pedido llega por WhatsApp. */
   reservas: {
-    funcionesUrl: "",            // ej: "https://abcdefgh.supabase.co/functions/v1"
+    funcionesUrl: "https://pqiauhkrbezemytjblru.supabase.co/functions/v1", // ej: "https://abcdefgh.supabase.co/functions/v1"
     plazoCancelacionHoras: 2,    // se puede cancelar online hasta esta cantidad de horas antes
     anticipacionMinutos: 30,     // no se ofrecen turnos que empiecen antes de esto
     maxReservasPorTelefonoDia: 3,
