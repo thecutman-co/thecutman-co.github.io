@@ -60,7 +60,7 @@ En Supabase: menú de la izquierda → **Edge Functions** → **Secrets** → **
 | `GOOGLE_CALENDAR_ID` | El ID del calendario de la parte 2, paso 7 |
 | `SITE_URL` | `https://thecutman-co.github.io` |
 | `PANEL_CLAVE` | La clave del **panel de la barbería** (ver abajo). Mínimo 12 caracteres. |
-| `NTFY_TEMA` | El **tema de avisos** (ver abajo). Opcional, pero recomendado. |
+| `NTFY_TEMA` | **Opcional.** Solo si la barbería quiere un aviso al celular cuando un cliente cancela (ver abajo). Sin este secret no se manda ningún aviso. |
 
 **Clave del panel (`PANEL_CLAVE`):** inventá una frase larga y fácil de recordar para la barbería, por ejemplo `tijera-azul-tigre-2026-navaja`. Es la que van a escribir para entrar a `thecutman-co.github.io/panel/`. Se la pasás a la barbería por un medio privado (en persona o por WhatsApp directo, nunca en un grupo).
 
