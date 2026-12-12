@@ -28,13 +28,19 @@ jobs:
           for v in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF SUPABASE_DB_PASSWORD; do
             if [ -z "${!v}" ]; then echo "::error::Falta el secret $v (ver CONFIGURAR-RESERVAS.md)"; exit 1; fi
           done
+          if [[ ! "$SUPABASE_ACCESS_TOKEN" =~ ^sbp_[A-Za-z0-9_]+$ ]]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN no es un token de acceso: tiene que empezar con sbp_ (Supabase → tu foto → Account preferences → Access Tokens). Revisá que no tenga espacios ni saltos de línea."; exit 1
+          fi
+          if [[ ! "$SUPABASE_PROJECT_REF" =~ ^[a-z]{20}$ ]]; then
+            echo "::error::SUPABASE_PROJECT_REF tiene que ser el Project ID: 20 letras minúsculas, sin espacios."; exit 1
+          fi
       - name: Revisar que el sistema tenga los mismos datos que data.js
         run: node scripts/generar-config-funciones.js --revisar
       - uses: supabase/setup-cli@v1
         with:
           version: latest
       - name: Conectar con el proyecto de Supabase
-        run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - name: Crear o actualizar la base de datos (tabla turnos)
         run: supabase db push --password "$SUPABASE_DB_PASSWORD"
       - name: Subir las funciones (disponibilidad, reservar, cancelar, panel)
