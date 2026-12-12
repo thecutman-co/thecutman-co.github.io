@@ -38,13 +38,13 @@ jobs:
         run: node scripts/generar-config-funciones.js --revisar
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
       - name: Conectar con el proyecto de Supabase
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - name: Crear o actualizar la base de datos (tabla turnos)
-        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
       - name: Subir las funciones (disponibilidad, reservar, cancelar, panel)
-        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+        run: supabase functions deploy --use-api --yes
       - name: Probar que respondan
         run: |
           URL="https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/disponibilidad?sucursal=ven&servicio=shaver&dias=1"
