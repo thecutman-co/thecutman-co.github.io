@@ -28,7 +28,7 @@ jobs:
       - name: Revisar que los datos estén bien escritos
         run: node scripts/validar-datos.js
       - name: Revisar el código de la página
-        run: node --check app.js && node --check data.js && node --check cancelar/cancelar.js
+        run: node --check app.js && node --check data.js && node --check cancelar/cancelar.js && node --check panel/panel.js
       - name: Revisar que el sistema de turnos tenga los mismos datos que data.js
         run: node scripts/generar-config-funciones.js --revisar
       - name: Revisar que no se haya subido ninguna clave secreta

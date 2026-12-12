@@ -1,11 +1,12 @@
 // Las tres Edge Functions. Reciben sus dependencias (base, calendario, hora) para poder probarlas.
 import type { Calendario } from "./google.ts";
-import { type Db, ErrorBase } from "./db.ts";
+import type { Avisador } from "./avisos.ts";
+import { type Db, ErrorBase, type TurnoPanel } from "./db.ts";
 import {
-  bloqueosDeGoogle, type Bloqueos, disponibilidad, estaLibre, type Negocio, nuevoToken,
-  profesionalesDe, tokenValido, unirOcupados, validarConsulta, validarReserva,
+  bloqueosDeGoogle, type Bloqueos, type EventoGoogle, disponibilidad, estaLibre, type Negocio, nuevoToken,
+  numeroWhatsApp, profesionalesDe, tokenValido, unirOcupados, validarConsulta, validarReserva,
 } from "./logica.ts";
-import { fechaAR, fechaCorta, horaAR, instante, sumarDias } from "./tiempo.ts";
+import { esFecha, fechaAR, fechaCorta, horaAR, instante, sumarDias } from "./tiempo.ts";
 
 export interface Deps {
   neg: Negocio;
@@ -13,6 +14,8 @@ export interface Deps {
   calendario: Calendario | null;   // null = todavía no se configuró Google Calendar
   siteUrl: string;                 // ej. https://thecutman-co.github.io
   origenes: string[];              // sitios que pueden usar las funciones (CORS); "*" = cualquiera
+  panelClave?: string;             // clave del panel de la barbería (secret PANEL_CLAVE); vacía = panel apagado
+  avisar?: Avisador | null;        // aviso al celular de la barbería cuando un cliente cancela
   ahora?: () => Date;
   log?: (...a: unknown[]) => void;
 }
@@ -44,10 +47,29 @@ export function crearHandlers(d: Deps) {
   };
 
   /** Bloqueos del calendario en un rango. Si Google falla, se sigue con lo de la base (la base es la que manda). */
-  const bloqueosCalendario = async (desde: Date, hasta: Date): Promise<{ b: Bloqueos | null; ok: boolean }> => {
-    if (!d.calendario) return { b: null, ok: true };
-    try { return { b: bloqueosDeGoogle(d.neg, await d.calendario.eventos(desde, hasta)), ok: true }; }
-    catch (e) { log("No se pudo leer Google Calendar:", (e as Error).message); return { b: null, ok: false }; }
+  const bloqueosCalendario = async (desde: Date, hasta: Date): Promise<{ b: Bloqueos | null; ok: boolean; eventos: EventoGoogle[] | null }> => {
+    if (!d.calendario) return { b: null, ok: true, eventos: null };
+    try { const ev = await d.calendario.eventos(desde, hasta); return { b: bloqueosDeGoogle(d.neg, ev), ok: true, eventos: ev }; }
+    catch (e) { log("No se pudo leer Google Calendar:", (e as Error).message); return { b: null, ok: false, eventos: null }; }
+  };
+
+  /**
+   * Si la barbería borró en Google Calendar el evento de un turno, el turno se cancela solo y el horario se libera.
+   * Antes de cancelar se confirma con Google que el evento ya no existe (si lo movieron de horario, se deja como está).
+   * Devuelve cuántos turnos canceló.
+   */
+  const sincronizarBorrados = async (desde: Date, hasta: Date, eventos: EventoGoogle[] | null): Promise<number> => {
+    if (!d.calendario || !eventos) return 0;
+    const ids = new Set(eventos.map((e) => e.id));
+    const faltan = (await d.db.turnosConEvento(desde, hasta)).filter((t) => !ids.has(t.google_event_id)).slice(0, 20);
+    let n = 0;
+    for (const t of faltan) {
+      try {
+        if (await d.calendario.existe(t.google_event_id)) continue;
+        if ((await d.db.panelCancelar(t.id, "calendario")).resultado === "cancelado") n++;
+      } catch (e) { log("No se pudo revisar el evento " + t.google_event_id + ":", (e as Error).message); }
+    }
+    return n;
   };
 
   const envolver = (fn: (req: Request) => Promise<Response>) => async (req: Request): Promise<Response> => {
@@ -71,7 +93,8 @@ export function crearHandlers(d: Deps) {
     if (!v.ok) return error(req, 400, "datos", v.mensaje);
     const desde = instante(v.desde), hasta = instante(sumarDias(v.desde, v.dias));
     const pros = profesionalesDe(d.neg, v.sucursal).map((p) => p.id);
-    const [ocup, cal] = await Promise.all([d.db.ocupados(desde, hasta, pros), bloqueosCalendario(desde, hasta)]);
+    let [ocup, cal] = await Promise.all([d.db.ocupados(desde, hasta, pros), bloqueosCalendario(desde, hasta)]);
+    if (await sincronizarBorrados(desde, hasta, cal.eventos)) ocup = await d.db.ocupados(desde, hasta, pros);
     const dias = disponibilidad({ neg: d.neg, sucursal: v.sucursal, servicio: v.servicio, barbero: v.barbero, desde: v.desde, dias: v.dias, bloqueos: unirOcupados(ocup, cal.b), ahora: ya });
     return json(req, 200, { ok: true, dias, calendario: cal.ok });
   });
@@ -99,7 +122,7 @@ export function crearHandlers(d: Deps) {
     try {
       turno = await d.db.reservar({ ...r, token, limitePorDia: d.neg.maxReservasPorTelefonoDia });
     } catch (e) {
-      if (e instanceof ErrorBase && e.code === "23P01") return error(req, 409, "ocupado", MENSAJE_OCUPADO);
+      if (e instanceof ErrorBase && (e.code === "23P01" || e.code === "40P01")) return error(req, 409, "ocupado", MENSAJE_OCUPADO);
       if (e instanceof ErrorBase && /limite_telefono/.test(e.message))
         return error(req, 429, "limite", `Ya hiciste ${d.neg.maxReservasPorTelefonoDia} reservas hoy con este número. Si necesitás otra, escribinos por WhatsApp.`);
       if (e instanceof ErrorBase && e.code === "23514") return error(req, 400, "datos", "Revisá los datos e intentá de nuevo.");
@@ -119,7 +142,7 @@ export function crearHandlers(d: Deps) {
           location: `${suc.nombre} — ${suc.direccion}`,
           description: [
             `Código: ${turno.codigo}`, `Cliente: ${r.nombre}`,
-            `WhatsApp: ${r.telefono} → https://wa.me/${r.telefono}`,
+            `WhatsApp: ${r.telefono} → https://wa.me/${numeroWhatsApp(r.telefono)}`,
             `Servicio: ${servicio}`, `Barbero: ${barbero}`, `Sucursal: ${suc.nombre}`,
             r.nota ? `Comentario: ${r.nota}` : "", "", "Reservado desde la página.",
           ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n"),
@@ -154,7 +177,17 @@ export function crearHandlers(d: Deps) {
     const plazoMin = d.neg.plazoCancelacionMin;
     if (req.method === "GET") {
       // Ver el turno (la página de cancelación lo muestra antes de pedir confirmación).
-      const t = new URL(req.url).searchParams.get("t");
+      // Se busca con el link (?t=) o, si el cliente lo perdió, con el código del turno + su número de WhatsApp.
+      const p = new URL(req.url).searchParams;
+      let t = p.get("t"), porCodigo = false;
+      if (!t && p.has("codigo")) {
+        const codigo = String(p.get("codigo")).trim().toUpperCase(), tel = String(p.get("telefono") || "").replace(/\D/g, "");
+        if (!/^[A-Z2-9]{6}$/.test(codigo) || tel.length < 8 || tel.length > 15)
+          return error(req, 400, "datos", "Revisá el código (6 letras y números) y tu número de WhatsApp.");
+        t = await d.db.tokenPorCodigo(codigo, tel);
+        if (!t) return error(req, 404, "no_encontrado", "No encontramos un turno con ese código y ese número. Revisalos o escribinos por WhatsApp.");
+        porCodigo = true;
+      }
       if (!tokenValido(t)) return error(req, 404, "no_encontrado", "No encontramos ese turno. Revisá el link.");
       const turno = await d.db.turnoPorToken(t);
       if (!turno) return error(req, 404, "no_encontrado", "No encontramos ese turno. Revisá el link.");
@@ -162,6 +195,7 @@ export function crearHandlers(d: Deps) {
       return json(req, 200, {
         ok: true, estado: turno.estado, turno: { ...infoTurno(turno), nombre: turno.nombre.split(" ")[0] },
         puedeCancelar: turno.estado === "confirmado" && ahora() < limite, plazoCancelacionHoras: plazoMin / 60,
+        ...(porCodigo ? { t } : {}),
       });
     }
     if (req.method !== "POST") return error(req, 405, "metodo", "Usá GET o POST.");
@@ -173,6 +207,17 @@ export function crearHandlers(d: Deps) {
       try { await d.calendario.borrar(r.google_event_id); }
       catch (e) { log("Turno " + r.codigo + " cancelado pero no se pudo borrar el evento:", (e as Error).message); }
     }
+    if (r.resultado === "cancelado" && d.avisar) {
+      // Aviso al celular de la barbería. Si falla, la cancelación igual queda hecha (y figura en el panel).
+      try {
+        const v = await d.db.turnoPorToken(b.t), i = infoTurno(r);
+        await d.avisar({
+          titulo: `Turno cancelado · ${i.sucursal}`,
+          mensaje: `${v?.nombre ?? "Un cliente"} canceló su turno del ${i.dia} a las ${i.hora} hs con ${i.barbero} (${i.servicio}). Código ${i.codigo}. El horario ya quedó libre en la página.`,
+          etiquetas: ["x"], link: d.siteUrl.replace(/\/$/, "") + "/panel/",
+        });
+      } catch (e) { log("Turno " + r.codigo + " cancelado pero no se pudo avisar a la barbería:", (e as Error).message); }
+    }
     const mensajes = {
       cancelado: "Listo, tu turno quedó cancelado. Ese horario ya está libre para otra persona.",
       ya_cancelado: "Este turno ya estaba cancelado.",
@@ -181,5 +226,73 @@ export function crearHandlers(d: Deps) {
     return json(req, 200, { ok: r.resultado === "cancelado", resultado: r.resultado, mensaje: mensajes[r.resultado], turno: infoTurno(r), plazoCancelacionHoras: plazoMin / 60 });
   });
 
-  return { disponibilidad: disponibilidadH, reservar: reservarH, cancelar: cancelarH };
+  /* ----------------------------- panel ------------------------------ */
+  // Para la barbería: ver los turnos (con nombre y WhatsApp del cliente) y cancelarlos sin plazo.
+  // Protegido con una clave larga que solo tiene la barbería (secret PANEL_CLAVE).
+  const resumen = async (s: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+  const claveCorrecta = async (intento: string) => {
+    if (!d.panelClave) return false;
+    const [a, b] = await Promise.all([resumen(intento), resumen(d.panelClave)]);
+    let dif = 0; for (let i = 0; i < a.length; i++) dif |= a[i] ^ b[i];
+    return dif === 0;
+  };
+  const vistaPanel = (t: TurnoPanel) => {
+    const fecha = fechaAR(t.inicio);
+    return {
+      id: t.id, codigo: t.codigo, fecha, dia: fechaCorta(fecha), hora: horaAR(t.inicio), horaFin: horaAR(t.fin),
+      barberoId: t.barbero, barbero: nombreDe(d.neg.profesionales, t.barbero),
+      sucursalId: t.sucursal, sucursal: nombreDe(d.neg.sucursales, t.sucursal),
+      servicio: nombreDe(d.neg.servicios, t.servicio), nombre: t.nombre, telefono: t.telefono, whatsapp: numeroWhatsApp(t.telefono), nota: t.nota || "",
+      estado: t.estado, canceladoPor: t.cancelado_por, canceladoAt: t.cancelado_at?.toISOString() ?? null,
+      creado: t.created_at.toISOString(),
+    };
+  };
+
+  const panelH = envolver(async (req) => {
+    if (req.method !== "POST") return error(req, 405, "metodo", "Usá POST.");
+    if (!d.panelClave || d.panelClave.length < 12) return error(req, 503, "sin_panel", "El panel todavía no está activado.");
+    const b = await leerJson(req);
+    if (!b) return error(req, 400, "datos", "Datos inválidos.");
+    if (!(await claveCorrecta(String(b.clave ?? "")))) {
+      await new Promise((r) => setTimeout(r, 800)); // frena a quien prueba claves al azar
+      return error(req, 401, "clave", "La clave no es correcta.");
+    }
+    const ya = ahora();
+
+    if (b.accion === "entrar") return json(req, 200, { ok: true });
+
+    if (b.accion === "listar") {
+      const desde = esFecha(b.desde) ? b.desde : fechaAR(ya);
+      const dias = Math.min(31, Math.max(1, Math.floor(Number(b.dias) || 7)));
+      const ini = instante(desde), fin = instante(sumarDias(desde, dias));
+      const cal = await bloqueosCalendario(ini, fin);
+      const borrados = await sincronizarBorrados(ini, fin, cal.eventos);
+      const [turnos, cancelaciones] = await Promise.all([
+        d.db.panelTurnos(ini, fin), d.db.panelCancelaciones(new Date(ya.getTime() - 3 * 864e5)),
+      ]);
+      return json(req, 200, {
+        ok: true, hoy: fechaAR(ya), desde, dias, calendario: cal.ok, borradosDelCalendario: borrados,
+        turnos: turnos.map(vistaPanel), cancelaciones: cancelaciones.map(vistaPanel),
+      });
+    }
+
+    if (b.accion === "cancelar") {
+      const id = String(b.id ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return error(req, 400, "datos", "Turno inválido.");
+      const r = await d.db.panelCancelar(id, "barberia");
+      if (r.resultado === "no_encontrado") return error(req, 404, "no_encontrado", "No encontramos ese turno.");
+      if (r.resultado === "cancelado" && r.google_event_id && d.calendario) {
+        try { await d.calendario.borrar(r.google_event_id); }
+        catch (e) { log("Turno " + r.codigo + " cancelado desde el panel pero no se pudo borrar el evento:", (e as Error).message); }
+      }
+      return json(req, 200, {
+        ok: true, resultado: r.resultado,
+        turno: { ...infoTurno(r), nombre: r.nombre, telefono: r.telefono, whatsapp: r.telefono ? numeroWhatsApp(r.telefono) : null },
+      });
+    }
+
+    return error(req, 400, "datos", "Acción desconocida.");
+  });
+
+  return { disponibilidad: disponibilidadH, reservar: reservarH, cancelar: cancelarH, panel: panelH };
 }

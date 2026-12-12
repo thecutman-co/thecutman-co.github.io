@@ -1,4 +1,5 @@
-// Página de cancelación: /cancelar/?t=TOKEN
+// Página de cancelación: /cancelar/?t=TOKEN (el link que recibe el cliente)
+// o /cancelar/ a secas: el cliente busca su turno con el código + su número de WhatsApp.
 // Muestra el turno, pide confirmación y cancela. Si ya pasó el plazo, ofrece cancelar por WhatsApp.
 (function () {
   "use strict";
@@ -8,7 +9,7 @@
   var token = new URLSearchParams(location.search).get("t") || "";
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var wa = function (texto) { return "https://wa.me/" + D.whatsapp + (texto ? "?text=" + encodeURIComponent(texto) : ""); };
-  var plazo = 2;
+  var plazo = (D && D.reservas && D.reservas.plazoCancelacionHoras) || 2;
 
   function pintar(titulo, contenido) {
     main.innerHTML = '<p class="eyebrow">Tu turno</p><h1>' + esc(titulo) + "</h1>" + contenido;
@@ -34,7 +35,39 @@
 
   if (!D) return;
   if (!API) return error("La cancelación online todavía no está activa. Escribinos por WhatsApp.");
+  if (!token) return buscador();
   if (!/^[A-Za-z0-9_-]{40,100}$/.test(token)) return error("El link para cancelar no es válido. Revisá que esté completo o escribinos por WhatsApp.");
+
+  // Sin link: buscar el turno con el código (está en el mensaje de WhatsApp del turno) + el número.
+  function buscador(aviso) {
+    pintar("Cancelar turno",
+      '<p class="lead">Ingresá el código de tu turno (6 letras y números, figura en el mensaje de tu reserva) y tu número de WhatsApp.</p>' +
+      (aviso ? '<p class="alert" id="buscar-error">' + esc(aviso) + "</p>" : "") +
+      '<form id="buscar" novalidate>' +
+      '<label class="field"><span>Código del turno</span><input id="in-codigo" name="codigo" autocomplete="off" autocapitalize="characters" maxlength="6" placeholder="Ej: K7M2QX" required></label>' +
+      '<label class="field"><span>Tu WhatsApp</span><input id="in-tel" name="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ej: 11 2345 6789" required></label>' +
+      '<div class="actions"><button class="btn btn-gold" id="btn-buscar" type="submit">Buscar mi turno</button>' +
+      '<a class="btn btn-ghost" href="' + esc(wa()) + '" target="_blank" rel="noopener">No tengo el código</a></div></form>' +
+      '<p class="nota-plazo">Se puede cancelar online hasta ' + esc(plazo) + " horas antes. Después, escribinos por WhatsApp.</p>");
+    var f = document.getElementById("buscar");
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var codigo = document.getElementById("in-codigo").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      var tel = document.getElementById("in-tel").value.replace(/\D/g, "");
+      if (codigo.length !== 6) return buscador("El código tiene 6 letras y números.");
+      if (tel.length < 8) return buscador("Revisá tu número de WhatsApp.");
+      var b = document.getElementById("btn-buscar"); b.disabled = true; b.textContent = "Buscando…";
+      fetch(API + "/cancelar?codigo=" + encodeURIComponent(codigo) + "&telefono=" + encodeURIComponent(tel))
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j.ok) return buscador(j.mensaje || "No encontramos ese turno.");
+          token = j.t;
+          try { history.replaceState(null, "", "?t=" + encodeURIComponent(token)); } catch (_) {}
+          mostrar(j);
+        })
+        .catch(function () { buscador("No pudimos conectarnos. Probá de nuevo en un momento."); });
+    });
+  }
 
   function fueraDePlazo(t) {
     pintar("Ya no se puede cancelar online",

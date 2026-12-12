@@ -165,6 +165,10 @@
   }
 
   document.querySelectorAll("[data-open-booking]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); open(); }));
+  // "Cancelar un turno": con el sistema online va a /cancelar/ (código + número); sin él, por WhatsApp.
+  if (!API) document.querySelectorAll("[data-cancelar]").forEach((a) => {
+    a.href = waLink("Hola, quiero cancelar mi turno"); a.target = "_blank"; a.rel = "noopener";
+  });
   $("#branches").addEventListener("click", (e) => {
     const b = e.target.closest("[data-book-branch]"); if (b) open(b.dataset.bookBranch);
   });

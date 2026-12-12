@@ -12,6 +12,16 @@ export interface ResultadoCancelar {
   codigo: string | null; barbero: string | null; sucursal: string | null; servicio: string | null;
   inicio: Date | null; google_event_id: string | null;
 }
+export interface TurnoPanel {
+  id: string; codigo: string; barbero: string; sucursal: string; servicio: string; inicio: Date; fin: Date;
+  nombre: string; telefono: string; nota: string | null; estado: "confirmado" | "cancelado";
+  cancelado_por: "cliente" | "barberia" | "calendario" | null; cancelado_at: Date | null; created_at: Date;
+}
+export interface ResultadoPanelCancelar {
+  resultado: "cancelado" | "ya_cancelado" | "no_encontrado";
+  codigo: string | null; barbero: string | null; sucursal: string | null; servicio: string | null;
+  inicio: Date | null; nombre: string | null; telefono: string | null; google_event_id: string | null;
+}
 export interface NuevaReserva {
   barbero: string; sucursal: string; servicio: string; inicio: Date; fin: Date;
   nombre: string; telefono: string; nota: string; token: string; limitePorDia: number;
@@ -28,7 +38,18 @@ export interface Db {
   guardarEvento(id: string, eventId: string): Promise<void>;
   turnoPorToken(token: string): Promise<TurnoVista | null>;
   cancelar(token: string, plazoMin: number): Promise<ResultadoCancelar>;
+  tokenPorCodigo(codigo: string, telefono: string): Promise<string | null>;
+  panelTurnos(desde: Date, hasta: Date): Promise<TurnoPanel[]>;
+  panelCancelaciones(desde: Date): Promise<TurnoPanel[]>;
+  panelCancelar(id: string, por: "barberia" | "calendario"): Promise<ResultadoPanelCancelar>;
+  turnosConEvento(desde: Date, hasta: Date): Promise<{ id: string; google_event_id: string }[]>;
 }
+
+// deno-lint-ignore no-explicit-any
+export const filaPanel = (x: any): TurnoPanel => ({
+  ...x, inicio: new Date(x.inicio), fin: new Date(x.fin), created_at: new Date(x.created_at),
+  cancelado_at: x.cancelado_at ? new Date(x.cancelado_at) : null,
+});
 
 const fecha = (v: unknown) => (v == null ? null : new Date(v as string));
 
@@ -62,6 +83,22 @@ export function dbSupabase(url: string, claveServicio: string, f: typeof fetch =
     async cancelar(token, plazoMin) {
       const x = (await rpc("cancelar_turno", { p_token: token, p_plazo_min: plazoMin }))[0];
       return { ...x, inicio: fecha(x.inicio) };
+    },
+    async tokenPorCodigo(codigo, telefono) {
+      return (await rpc("turno_token_por_codigo", { p_codigo: codigo, p_telefono: telefono })) ?? null;
+    },
+    async panelTurnos(desde, hasta) {
+      return (await rpc("panel_turnos", { p_desde: desde.toISOString(), p_hasta: hasta.toISOString() })).map(filaPanel);
+    },
+    async panelCancelaciones(desde) {
+      return (await rpc("panel_cancelaciones", { p_desde: desde.toISOString() })).map(filaPanel);
+    },
+    async panelCancelar(id, por) {
+      const x = (await rpc("panel_cancelar", { p_id: id, p_por: por }))[0];
+      return { ...x, inicio: fecha(x.inicio) };
+    },
+    async turnosConEvento(desde, hasta) {
+      return await rpc("turnos_con_evento", { p_desde: desde.toISOString(), p_hasta: hasta.toISOString() });
     },
   };
 }

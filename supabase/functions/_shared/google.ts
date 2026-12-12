@@ -8,6 +8,8 @@ export interface Calendario {
   eventos(desde: Date, hasta: Date): Promise<EventoGoogle[]>;
   crear(evento: Record<string, unknown>): Promise<string>;
   borrar(id: string): Promise<void>;
+  /** false si el evento ya no existe (lo borraron en Google Calendar). */
+  existe(id: string): Promise<boolean>;
 }
 
 const b64url = (data: Uint8Array | string) => {
@@ -89,5 +91,12 @@ export class GoogleCalendar implements Calendario {
     const r = await this.pedir("/events/" + encodeURIComponent(id), { method: "DELETE" });
     // 404/410: ya no existe (alguien lo borró a mano): está bien.
     if (!r.ok && r.status !== 404 && r.status !== 410) throw new Error("Google events.delete " + r.status);
+  }
+
+  async existe(id: string): Promise<boolean> {
+    const r = await this.pedir("/events/" + encodeURIComponent(id));
+    if (r.status === 404 || r.status === 410) return false;
+    if (!r.ok) throw new Error("Google events.get " + r.status);
+    return (await r.json()).status !== "cancelled";
   }
 }

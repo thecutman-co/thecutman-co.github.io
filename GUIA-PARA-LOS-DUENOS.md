@@ -180,10 +180,12 @@ Las direcciones están en `sucursales`. En `mapa` va el link que da Google Maps 
 
 ## Turnos del día a día
 
-Los turnos **no se cambian en GitHub**, se manejan en **Google Calendar**:
+Los turnos **no se cambian en GitHub**. Se manejan desde el **panel de la barbería** o desde **Google Calendar**:
 
-- **Ver los turnos:** en la app de Google Calendar del celular.
-- **Cancelar un turno:** borrá el evento y el horario queda libre otra vez.
+- **Panel:** `https://thecutman-co.github.io/panel/` → escribir la clave del panel. Muestra los turnos por día y sucursal, con el nombre y el WhatsApp de cada cliente, y quién canceló.
+- **Ver los turnos:** en el panel o en la app de Google Calendar del celular.
+- **Cancelar un turno:** en el panel, **Cancelar** → **Sí, cancelar**, y después **Avisarle por WhatsApp** para mandarle el mensaje al cliente. También se puede borrar el evento en Google Calendar. En los dos casos el horario queda libre otra vez en la página.
+- **Cuando un cliente cancela:** le llega un aviso al celular (app **ntfy**) y figura arriba de todo en el panel. Los clientes pueden cancelar solos hasta 2 horas antes; después tienen que escribir por WhatsApp.
 - **Bloquear a un barbero** (almuerzo, médico, vacaciones): creá un evento con su nombre en el título. Por ejemplo, "Almuerzo Javier".
 - **Cerrar el local un día:** creá un evento de todo el día **sin nombres** en el título. Por ejemplo, "Feriado".
 

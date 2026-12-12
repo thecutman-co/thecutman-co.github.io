@@ -37,7 +37,7 @@ jobs:
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
       - name: Crear o actualizar la base de datos (tabla turnos)
         run: supabase db push --password "$SUPABASE_DB_PASSWORD"
-      - name: Subir las funciones (disponibilidad, reservar, cancelar)
+      - name: Subir las funciones (disponibilidad, reservar, cancelar, panel)
         run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
       - name: Probar que respondan
         run: |

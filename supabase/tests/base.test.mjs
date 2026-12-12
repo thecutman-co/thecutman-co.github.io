@@ -39,7 +39,7 @@ await t("20 personas reservando el MISMO horario al mismo tiempo → solo 1 lo c
   const res = await Promise.allSettled(clientes.map((c, i) => reservar(c, { barbero: "tadeo", inicio: h(15), fin: h(15, 45), tel: "11555500" + String(i).padStart(2, "0") })));
   await Promise.all(clientes.map((c) => c.end()));
   assert.equal(res.filter((r) => r.status === "fulfilled").length, 1);
-  assert.ok(res.filter((r) => r.status === "rejected").every((r) => r.reason.code === "23P01"));
+  assert.ok(res.filter((r) => r.status === "rejected").every((r) => r.reason.code === "23P01"), res.filter((r) => r.status === "rejected").map((r) => r.reason.code + " " + r.reason.message).join("; "));
   assert.equal((await db.query("select count(*)::int n from turnos where barbero='tadeo' and estado='confirmado'")).rows[0].n, 1);
 });
 await t("cancelar libera el horario y se puede volver a reservar", async () => {
@@ -101,6 +101,50 @@ await t("el rol de las Edge Functions (service_role) sí puede reservar", async 
   await db.query("begin; set local role service_role");
   await reservar(db, { barbero: "tadeo", inicio: h(19), fin: h(19, 30), tel: "1100000011" });
   await db.query("rollback");
+});
+await t("panel: buscar turno por código + teléfono (últimos 8 dígitos), con datos equivocados no aparece", async () => {
+  const tk = token();
+  const r = (await reservar(db, { barbero: "javier", inicio: h(16), fin: h(16, 30), tel: "1133332222", token: tk })).rows[0];
+  const buscar = async (c, tel) => (await db.query("select turno_token_por_codigo($1,$2) as t", [c, tel])).rows[0].t;
+  assert.equal(await buscar(r.codigo, "11 3333-2222"), tk);
+  assert.equal(await buscar(r.codigo.toLowerCase(), "+54 9 11 3333 2222"), tk);
+  assert.equal(await buscar(r.codigo, "1133332223"), null);
+  assert.equal(await buscar("ZZZZZZ", "1133332222"), null);
+  assert.equal(await buscar(r.codigo, "2222"), null);
+});
+await t("panel: la barbería cancela sin plazo (aunque falte 1 hora), queda registrado quién canceló", async () => {
+  const ini = new Date(Date.now() + 60 * 60000), fin = new Date(ini.getTime() + 30 * 60000);
+  const r = (await reservar(db, { barbero: "emiliano", inicio: ini.toISOString(), fin: fin.toISOString(), tel: "1100000020" })).rows[0];
+  const c = (await db.query("select * from panel_cancelar($1,'barberia')", [r.id])).rows[0];
+  assert.equal(c.resultado, "cancelado"); assert.equal(c.telefono, "1100000020");
+  const v = (await db.query("select estado, cancelado_por from turnos where id=$1", [r.id])).rows[0];
+  assert.deepEqual(v, { estado: "cancelado", cancelado_por: "barberia" });
+  assert.equal((await db.query("select * from panel_cancelar($1,'barberia')", [r.id])).rows[0].resultado, "ya_cancelado");
+  assert.match(await errorCode(db.query("select * from panel_cancelar($1,'cliente')", [r.id])), /^22023/);
+  // el horario quedó libre
+  await reservar(db, { barbero: "emiliano", inicio: ini.toISOString(), fin: fin.toISOString(), tel: "1100000021" });
+});
+await t("panel: el cliente que cancela queda como 'cliente'; aparece en cancelaciones recientes", async () => {
+  const tk = token();
+  await reservar(db, { barbero: "tadeo", inicio: h(18), fin: h(18, 30), tel: "1100000022", token: tk });
+  await db.query("select * from cancelar_turno($1, 120)", [tk]);
+  assert.equal((await db.query("select cancelado_por from turnos where token_cancelacion=$1", [tk])).rows[0].cancelado_por, "cliente");
+  const rec = (await db.query("select * from panel_cancelaciones(now() - interval '1 hour')")).rows;
+  assert.ok(rec.some((x) => x.cancelado_por === "cliente") && rec.some((x) => x.cancelado_por === "barberia"));
+});
+await t("panel: lista de turnos del día con datos de contacto, confirmados y cancelados", async () => {
+  const r = (await db.query("select * from panel_turnos($1,$2)", [h(0), h(23, 59)])).rows;
+  assert.ok(r.length >= 5 && r.every((x) => x.telefono && x.nombre));
+  assert.ok(r.some((x) => x.estado === "cancelado") && r.some((x) => x.estado === "confirmado"));
+});
+await t("RLS: el rol anon no puede usar las funciones del panel", async () => {
+  for (const sql of ["select * from panel_turnos(now(), now())", "select * from panel_cancelaciones(now())",
+    "select turno_token_por_codigo('AAAAAA','11111111')", "select * from turnos_con_evento(now(), now())",
+    "select * from panel_cancelar(gen_random_uuid(), 'barberia')"]) {
+    await db.query("begin; set local role anon");
+    assert.match(await errorCode(db.query(sql)), /^42501/, sql);
+    await db.query("rollback");
+  }
 });
 
 await db.end();

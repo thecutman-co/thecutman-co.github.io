@@ -19,7 +19,8 @@ Página web de **The Cutman Co. — Barber & Outfitters** (Tigre, Buenos Aires) 
 | `data.js` | **Lo único que se edita normalmente:** precios, servicios, barberos, sucursales, horarios y WhatsApp |
 | `img/` | Fotos |
 | `index.html`, `styles.css`, `app.js` | La página: diseño y funcionamiento |
-| `cancelar/`, `privacidad/` | Página para cancelar un turno con su link y política de privacidad |
+| `cancelar/`, `privacidad/` | Página para cancelar un turno (con su link o con código + número) y política de privacidad |
+| `panel/` | Panel de la barbería: turnos por día, quién canceló, cancelar y avisar al cliente (entra con la clave `PANEL_CLAVE`) |
 | `supabase/` | Sistema de turnos: base de datos (`migrations/`), funciones (`functions/`) y pruebas (`tests/`) |
 | `scripts/generar-config-funciones.js` | Pasa los datos de `data.js` a las funciones del sistema de turnos |
 | `scripts/validar-datos.js` | Revisa `data.js` antes de publicar |

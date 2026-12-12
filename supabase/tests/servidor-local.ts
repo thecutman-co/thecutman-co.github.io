@@ -18,16 +18,21 @@ const pool = new pg.Pool({ connectionString: PGURL, max: 20 });
 const db = dbPg(pool);
 const cred = await credencialesFalsas();
 const google = new GoogleFalso(cred.publica, CAL);
+const avisos: unknown[] = [];
+export const CLAVE_PANEL = Deno.env.get("PANEL_CLAVE") || "clave-panel-de-prueba";
 const h = crearHandlers({
   neg: negocio as unknown as Negocio, db, siteUrl: SITE, origenes: [SITE],
+  panelClave: CLAVE_PANEL, avisar: async (a) => { avisos.push(a); },
   calendario: new GoogleCalendar({ credenciales: cred, calendarId: CAL, fetch: google.fetch }),
 });
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
 
 Deno.serve({ port: PUERTO, onListen: () => console.log(`Funciones locales en http://localhost:${PUERTO}/functions/v1/`) }, async (req) => {
   const p = new URL(req.url).pathname;
-  const fn = p.match(/^\/functions\/v1\/(disponibilidad|reservar|cancelar)\/?$/)?.[1] as keyof typeof h | undefined;
+  const fn = p.match(/^\/functions\/v1\/(disponibilidad|reservar|cancelar|panel)\/?$/)?.[1] as keyof typeof h | undefined;
   if (fn) return h[fn](req);
+  if (p === "/_prueba/avisos") return json(avisos);
+  if (p === "/_prueba/google" && req.method === "DELETE") { google.eventos.delete(new URL(req.url).searchParams.get("id")!); return json({ ok: true }); }
   if (p === "/_prueba/google" && req.method === "GET") return json([...google.eventos.values()]);
   if (p === "/_prueba/google" && req.method === "POST") return json({ id: google.agregar(await req.json()) });
   if (p === "/_prueba/turno" && req.method === "POST") {
@@ -35,6 +40,6 @@ Deno.serve({ port: PUERTO, onListen: () => console.log(`Funciones locales en htt
     const r = await db.reservar({ ...b, inicio: new Date(b.inicio), fin: new Date(b.fin), limitePorDia: 99 });
     return json(r);
   }
-  if (p === "/_prueba/reset" && req.method === "POST") { await pool.query("truncate turnos"); google.eventos.clear(); return json({ ok: true }); }
+  if (p === "/_prueba/reset" && req.method === "POST") { await pool.query("truncate turnos"); google.eventos.clear(); avisos.length = 0; return json({ ok: true }); }
   return json({ error: "no existe" }, 404);
 });

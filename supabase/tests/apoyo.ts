@@ -1,6 +1,6 @@
 // Herramientas de prueba: base de datos PostgreSQL local y un Google Calendar falso.
 import pg from "npm:pg@8.13.1";
-import { type Db, ErrorBase } from "../functions/_shared/db.ts";
+import { type Db, ErrorBase, filaPanel } from "../functions/_shared/db.ts";
 import type { EventoGoogle } from "../functions/_shared/logica.ts";
 
 export const PGURL = Deno.env.get("PGURL") || "postgres://postgres@localhost:54329/turnos_test?host=/tmp";
@@ -23,6 +23,11 @@ export function dbPg(pool: pg.Pool): Db {
     async guardarEvento(id, eventId) { await q("select turno_guardar_evento($1,$2)", [id, eventId]); },
     async turnoPorToken(token) { return (await q("select * from turno_por_token($1)", [token]))[0] ?? null; },
     async cancelar(token, plazo) { return (await q("select * from cancelar_turno($1,$2)", [token, plazo]))[0]; },
+    async tokenPorCodigo(codigo, telefono) { return (await q("select turno_token_por_codigo($1,$2) as t", [codigo, telefono]))[0].t; },
+    async panelTurnos(desde, hasta) { return (await q("select * from panel_turnos($1,$2)", [desde, hasta])).map(filaPanel); },
+    async panelCancelaciones(desde) { return (await q("select * from panel_cancelaciones($1)", [desde])).map(filaPanel); },
+    async panelCancelar(id, por) { return (await q("select * from panel_cancelar($1,$2)", [id, por]))[0]; },
+    async turnosConEvento(desde, hasta) { return await q("select * from turnos_con_evento($1,$2)", [desde, hasta]); },
   };
 }
 
@@ -85,6 +90,10 @@ export class GoogleFalso {
       const id = decodeURIComponent(resto.slice(1));
       if (!this.eventos.has(id)) return res(410, { error: { code: 410 } });
       this.eventos.delete(id); return res(204);
+    }
+    if ((!init.method || init.method === "GET") && resto.startsWith("/")) {
+      const ev = this.eventos.get(decodeURIComponent(resto.slice(1)));
+      return ev ? res(200, ev) : res(404, { error: { code: 404 } });
     }
     if (!init.method || init.method === "GET") {
       const min = Date.parse(url.searchParams.get("timeMin")!), max = Date.parse(url.searchParams.get("timeMax")!);

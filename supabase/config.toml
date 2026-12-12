@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.cancelar]
 verify_jwt = false
+
+[functions.panel]
+verify_jwt = false

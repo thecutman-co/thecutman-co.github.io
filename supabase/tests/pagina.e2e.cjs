@@ -163,6 +163,81 @@ const barberosLibres = async (p, hora) => {
     await p.context().close();
   }
 
+  const reservarUI = async (hora, pro, nombre, tel) => {
+    const p = await pagina(b); await hastaDatos(p, { hora, pro }); await completar(p, nombre, tel);
+    await p.click("#bk-next"); await p.waitForSelector(".code-box");
+    const codigo = await p.textContent("#codigo-turno"); await p.context().close(); return codigo;
+  };
+
+  console.log("7) El cliente cancela desde la página con código + número (sin el link) y le llega el aviso a la barbería");
+  {
+    const codigo = await reservarUI("14:00", "javier", "Lucía Paz", "11 5555 1212");
+    const p = await pagina(b); await p.goto(SITE);
+    ok(await p.locator('footer a[data-cancelar]').count() === 1 && await p.locator('.cta-sub a[data-cancelar]').count() === 1, "la página tiene 'Cancelar un turno' (abajo de todo y al final)");
+    await p.click("footer a[data-cancelar]"); await p.waitForSelector("#in-codigo");
+    ok(p.url().endsWith("/cancelar/"), "lleva a la página de cancelar");
+    await p.fill("#in-codigo", codigo); await p.fill("#in-tel", "11 5555 0000"); await p.click("#btn-buscar");
+    await p.waitForSelector("#buscar-error");
+    ok((await p.textContent("#buscar-error")).includes("No encontramos"), "con otro número no muestra el turno");
+    await p.fill("#in-codigo", codigo.toLowerCase()); await p.fill("#in-tel", "+54 9 11 5555-1212"); await p.click("#btn-buscar");
+    await p.waitForSelector("#btn-cancelar");
+    ok((await p.textContent(".ticket")).includes(codigo) && (await p.textContent("main")).includes("Lucía"), "con código + número muestra el turno");
+    ok(/\?t=[A-Za-z0-9_-]{43}$/.test(p.url()), "la dirección pasa a ser el link del turno");
+    await p.click("#btn-cancelar"); await p.click("#btn-confirmar"); await p.waitForSelector("text=Turno cancelado");
+    ok(true, "se canceló");
+    const av = (await api("/_prueba/avisos")).at(-1);
+    ok(av && av.mensaje.includes("Lucía Paz") && av.mensaje.includes(codigo) && av.mensaje.includes("14:00"), "le llegó el aviso a la barbería: " + (av && av.mensaje));
+    ok(JSON.stringify(await barberosLibres(p, "14:00")).includes("javier"), "el horario de las 14:00 volvió a estar libre");
+    ok(!p.errs.length, "sin errores de JavaScript");
+    await p.context().close();
+  }
+
+  console.log("8) Panel de la barbería: entrar, ver turnos, cancelar y avisar al cliente");
+  {
+    await reservarUI("15:00", "javier", "Pedro Sosa", "11 6666 3434");
+    const p = await pagina(b); await p.goto(SITE + "panel/"); await p.waitForSelector("#in-clave");
+    await p.fill("#in-clave", "cualquier-cosa"); await p.click("#btn-entrar"); await p.waitForSelector("#login-error");
+    ok((await p.textContent("#login-error")).includes("clave"), "con clave equivocada no entra");
+    await p.fill("#in-clave", "clave-panel-de-prueba"); await p.click("#btn-entrar"); await p.waitForSelector(".pn-dias");
+    ok(true, "con la clave correcta entra");
+    ok((await p.textContent(".pn-avisos")).includes("Lucía Paz") && (await p.textContent(".pn-avisos")).includes("Canceló el cliente"), "arriba muestra la cancelación que hizo el cliente");
+    await p.click(`[data-dia="${DIA}"]`);
+    const card = p.locator(".pn-turno", { hasText: "Pedro Sosa" });
+    ok(await card.count() === 1, "el turno de Pedro aparece en el día");
+    ok((await card.locator("a", { hasText: "WhatsApp" }).getAttribute("href")) === "https://wa.me/5491166663434", "botón WhatsApp al número del cliente (con +54 9)");
+    ok(await p.locator(".pn-turno.es-cancelado", { hasText: "Lucía Paz" }).count() === 1, "el turno cancelado figura tachado");
+    const avisosAntes = (await api("/_prueba/avisos")).length;
+    await card.locator(".pn-cancelar").click(); await card.locator(".pn-si").click();
+    await p.waitForSelector(".pn-turno.es-cancelado >> text=Pedro Sosa");
+    const avisar = await p.locator(".pn-turno", { hasText: "Pedro Sosa" }).locator("a", { hasText: "Avisarle por WhatsApp" }).getAttribute("href");
+    const msg = new URL(avisar).searchParams.get("text");
+    ok(avisar.startsWith("https://wa.me/5491166663434?text=") && /^Hola Pedro, te escribimos de The Cutman Co\. Tuvimos que cancelar tu turno del .+ a las 15:00 hs\./.test(msg), "ofrece avisarle por WhatsApp: " + msg);
+    ok((await api("/_prueba/avisos")).length === avisosAntes, "cuando cancela la barbería no se manda aviso a la barbería");
+    ok(!(await api("/_prueba/google")).some((e) => e.summary.includes("Pedro Sosa")), "se borró del Google Calendar");
+    await p.reload(); await p.waitForSelector(".pn-dias");
+    ok(true, "al volver a abrir el panel sigue adentro (recordado en el celular)");
+    await p.click("#pn-salir"); await p.waitForSelector("#in-clave");
+    ok(true, "Salir pide la clave de nuevo");
+    ok(!p.errs.length, "sin errores de JavaScript");
+    const p2 = await pagina(b);
+    ok(JSON.stringify(await barberosLibres(p2, "15:00")).includes("javier"), "el horario de las 15:00 quedó libre en la página");
+    await p.context().close(); await p2.context().close();
+  }
+
+  console.log("9) La barbería borra el evento en Google Calendar: el turno se cancela solo");
+  {
+    const codigo = await reservarUI("16:00", "diego", "Juan Paz", "11 2121 3434");
+    const p = await pagina(b);
+    ok(!JSON.stringify(await barberosLibres(p, "16:00")).includes("diego"), "a las 16:00 Diego está ocupado");
+    const ev = (await api("/_prueba/google")).find((e) => e.summary.includes(codigo));
+    await fetch(FUN + "/_prueba/google?id=" + encodeURIComponent(ev.id), { method: "DELETE" });
+    ok(JSON.stringify(await barberosLibres(p, "16:00")).includes("diego"), "después de borrar el evento, las 16:00 de Diego vuelven a estar libres");
+    await p.goto(SITE + "panel/"); await p.fill("#in-clave", "clave-panel-de-prueba"); await p.click("#btn-entrar"); await p.waitForSelector(".pn-dias");
+    await p.click(`[data-dia="${DIA}"]`);
+    ok((await p.locator(".pn-turno", { hasText: "Juan Paz" }).textContent()).includes("Borrado del Google Calendar"), "en el panel figura como borrado del Google Calendar");
+    await p.context().close();
+  }
+
   await b.close();
   console.log(`\n${pass} OK, ${fail} fallas`); process.exit(fail ? 1 : 0);
 })();

@@ -59,6 +59,16 @@ En Supabase: menú de la izquierda → **Edge Functions** → **Secrets** → **
 | `GOOGLE_SERVICE_ACCOUNT` | **Todo** el contenido del archivo `.json`. Abrilo con el Bloc de notas (o TextEdit), seleccioná todo, copiá y pegá. |
 | `GOOGLE_CALENDAR_ID` | El ID del calendario de la parte 2, paso 7 |
 | `SITE_URL` | `https://thecutman-co.github.io` |
+| `PANEL_CLAVE` | La clave del **panel de la barbería** (ver abajo). Mínimo 12 caracteres. |
+| `NTFY_TEMA` | El **tema de avisos** (ver abajo). Opcional, pero recomendado. |
+
+**Clave del panel (`PANEL_CLAVE`):** inventá una frase larga y fácil de recordar para la barbería, por ejemplo `tijera-azul-tigre-2026-navaja`. Es la que van a escribir para entrar a `thecutman-co.github.io/panel/`. Se la pasás a la barbería por un medio privado (en persona o por WhatsApp directo, nunca en un grupo).
+
+**Avisos al celular (`NTFY_TEMA`):** cuando un cliente cancela desde la página, a la barbería le llega una notificación al celular.
+1. Inventá un nombre de tema largo y difícil de adivinar, sin espacios, por ejemplo `cutman-avisos-8k2m4q9x7p`. Es como una contraseña: quien lo sepa puede leer los avisos.
+2. Ese nombre va en el secret `NTFY_TEMA`.
+3. En el celular de la barbería: instalar la app **ntfy** (gratis, Play Store o App Store) → tocar **+** (Suscribirse a un tema / Subscribe to topic) → escribir el mismo nombre → **Suscribirse** (Subscribe).
+4. Listo: cada cancelación llega como notificación, con el nombre del cliente, el día, la hora y el barbero. Tocándola se abre el panel.
 
 Tocá **Save**. Después borrá el archivo `.json` de Descargas o guardalo en un lugar seguro: ya está cargado en Supabase.
 
@@ -103,16 +113,23 @@ Guardá con **Confirmar cambios** (Commit changes). En 1 o 2 minutos, la página
 2. Fijate que el turno **aparezca en el Google Calendar** de la barbería y que ese horario **ya no se ofrezca** para ese barbero.
 3. Que la barbería **bloquee un horario a mano** en su calendario, con el nombre del barbero en el título (por ejemplo, "Almuerzo Javier"). Recargá la página: ese horario tiene que desaparecer para él.
 4. Tocá **Recibir mi turno por WhatsApp**: el mensaje tiene que salir con el servicio, el día, la hora, el código y el link.
-5. **Abrí el link para cancelar** y cancelá: el evento tiene que borrarse del calendario y el horario tiene que volver a aparecer.
-6. Borrá el evento de prueba del paso 3.
+5. **Abrí el link para cancelar** y cancelá: el evento tiene que borrarse del calendario, el horario tiene que volver a aparecer y **al celular de la barbería tiene que llegar el aviso** (app ntfy).
+6. Reservá otro turno de PRUEBA y cancelalo **sin el link**: en la página, abajo de todo, **Cancelar un turno** → código + número.
+7. Reservá un tercero y que la barbería lo cancele desde el **panel** (`thecutman-co.github.io/panel/`, con la clave). Tiene que figurar como "Cancelado por la barbería" y ofrecer **Avisarle por WhatsApp**.
+8. Reservá un cuarto y que la barbería **borre el evento en Google Calendar**. Recargá la página: el horario tiene que volver a aparecer, y en el panel figura como "Borrado del Google Calendar".
+9. Borrá el evento de prueba del paso 3.
 
 ---
 
 ## Para el día a día
 
-- **Los turnos se ven en Google Calendar**, en la app del celular. Cada evento tiene el nombre del cliente, su WhatsApp, el servicio y el código.
+- **Panel de la barbería:** `https://thecutman-co.github.io/panel/` (con la clave). Muestra los turnos de los próximos 14 días por día y sucursal, quién canceló y deja cancelar cualquier turno (sin plazo) con un botón para avisarle al cliente por WhatsApp. Conviene agregarlo a la pantalla de inicio del celular (en el navegador: **Compartir → Agregar a inicio** en iPhone, **⋮ → Agregar a la pantalla principal** en Android).
+- **Los turnos también se ven en Google Calendar**, en la app del celular. Cada evento tiene el nombre del cliente, su WhatsApp, el servicio y el código.
 - **Bloquear horarios:** evento con el nombre del barbero en el título ("Almuerzo Javier", "Médico Diego") → bloquea solo a él. Sin nombres ("Feriado", "Cerrado") → bloquea a todos. Eventos de todo el día → bloquean el día entero.
-- **Cancelar un turno a pedido del cliente** (por ejemplo, por WhatsApp fuera de plazo): en Supabase → **Table Editor** → `turnos` → buscá el código → cambiá `estado` a `cancelado`, y borrá el evento del calendario.
+- **Cómo se cancela un turno** (en todos los casos el horario vuelve a aparecer en la página):
+  - **El cliente**, hasta 2 horas antes: con el link de su turno, o en la página → **Cancelar un turno** → código + número. A la barbería le llega el aviso al celular y figura en el panel.
+  - **La barbería**, cuando quiera (por ejemplo, si el cliente escribe por WhatsApp a último momento): desde el **panel** → **Cancelar**, o **borrando el evento** en Google Calendar.
+  - Si en Google Calendar **mueven** el evento a otro horario, el turno no se cancela (pero en el panel sigue figurando el horario original).
 - **Plazo para cancelar online:** 2 horas (`plazoCancelacionHoras` en `data.js`).
 - **Anti-spam:** máximo 3 reservas por teléfono por día y un campo trampa para robots.
 

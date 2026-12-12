@@ -5,8 +5,11 @@
 //   GOOGLE_CALENDAR_ID      → el calendario de la barbería (normalmente su Gmail)
 //   SITE_URL                → https://thecutman-co.github.io
 //   ALLOWED_ORIGINS         → (opcional) sitios que pueden usar las funciones, separados por coma
+//   PANEL_CLAVE             → clave del panel de la barbería (/panel/), mínimo 12 caracteres
+//   NTFY_TEMA               → (opcional) tema secreto de ntfy para avisar al celular cuando un cliente cancela
 // Supabase ya da solos: SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY.
 import negocio from "./negocio.json" with { type: "json" };
+import { avisadorNtfy } from "./avisos.ts";
 import { dbSupabase } from "./db.ts";
 import { GoogleCalendar } from "./google.ts";
 import { crearHandlers } from "./handlers.ts";
@@ -29,6 +32,8 @@ export function handlersDesdeEntorno() {
     db: dbSupabase(env("SUPABASE_URL"), clave),
     calendario,
     siteUrl,
+    panelClave: env("PANEL_CLAVE"),
+    avisar: env("NTFY_TEMA") ? avisadorNtfy({ tema: env("NTFY_TEMA"), servidor: env("NTFY_SERVIDOR") }) : null,
     origenes: (env("ALLOWED_ORIGINS") || siteUrl).split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean),
   });
 }

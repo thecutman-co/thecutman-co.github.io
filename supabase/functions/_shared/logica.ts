@@ -164,3 +164,16 @@ export function nuevoToken(): string {
   return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 export const tokenValido = (t: unknown): t is string => typeof t === "string" && /^[A-Za-z0-9_-]{40,100}$/.test(t);
+
+/**
+ * Número para wa.me a partir de lo que escribió el cliente (Argentina).
+ * "11 4444 5555" → 5491144445555 · "011 4444-5555" → 5491144445555 · "+54 9 11..." queda igual.
+ */
+export function numeroWhatsApp(telefono: string): string {
+  let t = String(telefono).replace(/\D/g, "").replace(/^00/, "");
+  if (t.startsWith("54")) return t.length === 12 ? "549" + t.slice(2) : t; // +54 sin el 9 de celulares
+  t = t.replace(/^0/, "");
+  if (t.length === 11 && t.startsWith("9")) return "54" + t;
+  if (t.length === 10) return "549" + t;
+  return t;
+}
