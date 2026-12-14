@@ -47,7 +47,7 @@ const reserva = (o: Record<string, unknown> = {}) => ({
 let tel = 1000;
 const telNuevo = () => "11" + String(++tel).padStart(8, "0");
 
-await pool.query("truncate turnos");
+await pool.query("truncate turnos, bloqueos");
 
 Deno.test("Google: la cuenta de servicio firma el JWT y el token se reutiliza", async () => {
   await calendario.eventos(instante(DIA), instante(sumarDias(DIA, 1)));
@@ -305,6 +305,76 @@ Deno.test("panel: con Google caído igual muestra los turnos", async () => {
   const l = await panel({ accion: "listar", desde: DIA, dias: 2 });
   google.caido = false;
   assertEquals(l.status, 200); assertEquals(l.body.calendario, false); assert(l.body.turnos.length > 0);
+});
+
+const nuevoTurno = (o: Record<string, unknown> = {}) => panel({ accion: "crear", sucursal: "vila", barbero: "tadeo", servicio: "nino", fecha: DIA, hora: "17:00", nombre: "Carlos Local", telefono: "", ...o });
+
+Deno.test("agenda: la barbería carga un turno desde el panel (sin WhatsApp) y aparece en Calendar y ocupa el horario", async () => {
+  const r = await nuevoTurno();
+  assertEquals(r.status, 201); assertEquals(r.body.turno.origen, "panel"); assertEquals(r.body.cancelarUrl, null);
+  assertEquals(r.body.enCalendario, true);
+  const ev = [...google.eventos.values()].find((e) => e.summary?.includes(r.body.codigo))!;
+  assertMatch(ev.summary!, /Tadeo · .* — Carlos Local \[/);
+  assert(!(await libres("vila", "nino")).find((x) => x.hora === "17:00")?.barberos.includes("tadeo"));
+  const l = await panel({ accion: "listar", desde: DIA, dias: 1 });
+  const x = l.body.turnos.find((y: { codigo: string }) => y.codigo === r.body.codigo);
+  assertEquals([x.telefono, x.whatsapp, x.sobreturno, x.origen], ["", "", false, "panel"]);
+});
+
+Deno.test("agenda: encima de otro turno avisa con quién choca; como sobreturno queda registrado", async () => {
+  const r = await nuevoTurno({ nombre: "Otro Cliente", telefono: "11 2222 3333" });
+  assertEquals(r.status, 409); assertEquals(r.body.error, "superpuesto"); assertMatch(r.body.mensaje, /Tadeo ya tiene a Carlos Local a las 17:00/);
+  const s = await nuevoTurno({ nombre: "Otro Cliente", telefono: "11 2222 3333", sobreturno: true });
+  assertEquals(s.status, 201); assertEquals(s.body.turno.sobreturno, true); assertMatch(s.body.cancelarUrl, /cancelar\/\?t=/);
+  assertMatch([...google.eventos.values()].find((e) => e.summary?.includes(s.body.codigo))!.summary!, /\(sobreturno\)/);
+});
+
+Deno.test("agenda: valida los datos del turno del panel", async () => {
+  assertEquals((await nuevoTurno({ barbero: "javier" })).status, 400);       // Javier no es de Vila Terra
+  assertEquals((await nuevoTurno({ servicio: "nada" })).status, 400);
+  assertEquals((await nuevoTurno({ nombre: "A" })).status, 400);
+  assertEquals((await nuevoTurno({ telefono: "123" })).status, 400);
+  assertEquals((await nuevoTurno({ hora: "25:00" })).status, 400);
+  assertEquals((await pedir(h.panel, "POST", { clave: "mal-clave-larga-xx", accion: "crear" })).status, 401);
+});
+
+Deno.test("bloqueos: sacar un horario lo oculta en la página y frena reservas; al quitarlo vuelve", async () => {
+  const antes = await libres();
+  const sinJavier = (xs: { hora: string; barberos: string[] }[]) => JSON.stringify(xs.map((x) => [x.hora, x.barberos.filter((y) => y !== "javier")]).filter((x) => (x[1] as string[]).length));
+  const b = await panel({ accion: "bloquear", sucursal: "ven", barbero: "javier", fecha: DIA, desde: "17:00", hasta: "18:00", motivo: "Médico" });
+  assertEquals(b.status, 201);
+  const ev = [...google.eventos.values()].find((e) => e.extendedProperties?.private?.bloqueo_id === b.body.bloqueo.id)!;
+  assertMatch(ev.summary!, /Bloqueado · Javier — Médico/);
+  const l = await libres();
+  const conJavier = (hora: string) => !!l.find((x) => x.hora === hora)?.barberos.includes("javier");
+  assert(!conJavier("17:00") && !conJavier("17:30") && conJavier("16:30"));
+  assertEquals(sinJavier(l), sinJavier(antes)); // a Diego no lo toca
+  assert(l.find((x) => x.hora === "18:00")!.barberos.includes("javier"));
+  assertEquals((await pedir(h.reservar, "POST", reserva({ barbero: "javier", hora: "17:00", telefono: telNuevo() }))).status, 409);
+  const lista = await panel({ accion: "listar", desde: DIA, dias: 1 });
+  assert(lista.body.bloqueos.some((x: { id: string; motivo: string }) => x.id === b.body.bloqueo.id && x.motivo === "Médico"));
+  assert(!lista.body.eventosGoogle.some((e: { titulo: string }) => e.titulo.includes("Bloqueado")));
+  assertEquals((await panel({ accion: "desbloquear", id: b.body.bloqueo.id })).body.ok, true);
+  assert(![...google.eventos.values()].some((e) => e.extendedProperties?.private?.bloqueo_id === b.body.bloqueo.id));
+  assert((await libres()).find((x) => x.hora === "17:00")!.barberos.includes("javier"));
+  assertEquals((await panel({ accion: "desbloquear", id: b.body.bloqueo.id })).status, 404);
+});
+
+Deno.test("bloqueos: todo el día para toda la sucursal; datos inválidos", async () => {
+  const b = await panel({ accion: "bloquear", sucursal: "vila", fecha: DIA, todoElDia: true, motivo: "Capacitación" });
+  assertEquals(b.status, 201); assertEquals(b.body.bloqueo.todoElDia, true);
+  assertEquals((await libres("vila", "nino")).length, 0);
+  assert((await libres("ven", "shaver")).length > 0);
+  await panel({ accion: "desbloquear", id: b.body.bloqueo.id });
+  assertEquals((await panel({ accion: "bloquear", sucursal: "ven", barbero: "tadeo", fecha: DIA, desde: "10:00", hasta: "11:00" })).status, 400);
+  assertEquals((await panel({ accion: "bloquear", sucursal: "ven", fecha: DIA, desde: "11:00", hasta: "10:00" })).status, 400);
+});
+
+Deno.test("agenda: los eventos cargados a mano en Google se muestran con su barbero", async () => {
+  google.agregar({ summary: "Almuerzo Diego", start: { dateTime: `${DIA}T14:00:00-03:00` }, end: { dateTime: `${DIA}T15:00:00-03:00` } });
+  const l = await panel({ accion: "listar", desde: DIA, dias: 1 });
+  const e = l.body.eventosGoogle.find((x: { titulo: string }) => x.titulo === "Almuerzo Diego");
+  assertEquals(e.barberos, ["diego"]); assertEquals(e.todoElDia, false);
 });
 
 Deno.test({ name: "cerrar", fn: async () => { await pool.end(); }, sanitizeResources: false, sanitizeOps: false });

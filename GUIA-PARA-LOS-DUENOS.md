@@ -182,9 +182,14 @@ Las direcciones están en `sucursales`. En `mapa` va el link que da Google Maps 
 
 Los turnos **no se cambian en GitHub**. Se manejan desde el **panel de la barbería** o desde **Google Calendar**:
 
-- **Panel:** `https://thecutman-co.github.io/panel/` → escribir la clave del panel. Muestra los turnos por día y sucursal, con el nombre y el WhatsApp de cada cliente, y quién canceló.
+- **Panel:** `https://thecutman-co.github.io/panel/` → escribir la clave del panel. Tiene dos vistas:
+  - **Agenda:** el día dividido en una columna por barbero, con los turnos, sobreturnos, horarios bloqueados y lo cargado en Google Calendar.
+  - **Lista:** los turnos uno abajo del otro, con el WhatsApp de cada cliente y quién canceló.
+- **Cargar un turno** (alguien que llamó o vino al local): en la Agenda, tocar el horario libre del barbero (o el botón **+ Turno**), poner el nombre y, si se quiere, el WhatsApp → **Guardar turno**. Ese horario deja de ofrecerse en la página y se agrega a Google Calendar. Si tiene WhatsApp, aparece el botón **Mandarle la confirmación**.
+- **Sobreturno:** si el horario ya está ocupado, el panel avisa con quién choca y ofrece **Cargar como sobreturno**. Queda registrado al lado del otro turno, marcado en otro color.
+- **Sacar horarios** (médico, trámite, día libre): **Bloquear horario** → elegir el barbero (o toda la sucursal), el día y desde/hasta (o **Todo el día**). Para devolverlo, tocar el bloqueo en la Agenda → **Quitar bloqueo**.
 - **Ver los turnos:** en el panel o en la app de Google Calendar del celular.
-- **Cancelar un turno:** en el panel, **Cancelar** → **Sí, cancelar**, y después **Avisarle por WhatsApp** para mandarle el mensaje al cliente. También se puede borrar el evento en Google Calendar. En los dos casos el horario queda libre otra vez en la página.
+- **Cancelar un turno:** en el panel, tocar el turno (o **Cancelar** en la Lista) → **Sí, cancelar**, y después **Avisarle por WhatsApp** para mandarle el mensaje al cliente. También se puede borrar el evento en Google Calendar. En los dos casos el horario queda libre otra vez en la página.
 - **Cuando un cliente cancela:** el horario vuelve a estar disponible en la página para otros clientes y la cancelación figura arriba de todo en el panel. Los clientes pueden cancelar solos hasta 2 horas antes; después tienen que escribir por WhatsApp.
 - **Bloquear a un barbero** (almuerzo, médico, vacaciones): creá un evento con su nombre en el título. Por ejemplo, "Almuerzo Javier".
 - **Cerrar el local un día:** creá un evento de todo el día **sin nombres** en el título. Por ejemplo, "Feriado".

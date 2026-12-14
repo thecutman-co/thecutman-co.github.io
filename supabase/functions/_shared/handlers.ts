@@ -1,12 +1,12 @@
 // Las tres Edge Functions. Reciben sus dependencias (base, calendario, hora) para poder probarlas.
 import type { Calendario } from "./google.ts";
 import type { Avisador } from "./avisos.ts";
-import { type Db, ErrorBase, type TurnoPanel } from "./db.ts";
+import { type Bloqueo, type Db, ErrorBase, type TurnoPanel } from "./db.ts";
 import {
-  bloqueosDeGoogle, type Bloqueos, type EventoGoogle, disponibilidad, estaLibre, type Negocio, nuevoToken,
+  barberosDelTitulo, bloqueosDeGoogle, type Bloqueos, type EventoGoogle, type Ocupado, disponibilidad, estaLibre, type Negocio, nuevoToken,
   numeroWhatsApp, profesionalesDe, tokenValido, unirOcupados, validarConsulta, validarReserva,
 } from "./logica.ts";
-import { esFecha, fechaAR, fechaCorta, horaAR, instante, sumarDias } from "./tiempo.ts";
+import { esFecha, esHora, fechaAR, fechaCorta, horaAR, instante, sumarDias } from "./tiempo.ts";
 
 export interface Deps {
   neg: Negocio;
@@ -53,6 +53,10 @@ export function crearHandlers(d: Deps) {
     catch (e) { log("No se pudo leer Google Calendar:", (e as Error).message); return { b: null, ok: false, eventos: null }; }
   };
 
+  /** Bloqueos del panel como horarios ocupados (un bloqueo de sucursal ocupa a todos sus barberos). */
+  const ocupadosPorBloqueos = (bl: Bloqueo[]): Ocupado[] => bl.flatMap((b) =>
+    (b.barbero ? [b.barbero] : profesionalesDe(d.neg, b.sucursal).map((p) => p.id)).map((barbero) => ({ barbero, inicio: b.inicio, fin: b.fin })));
+
   /**
    * Si la barbería borró en Google Calendar el evento de un turno, el turno se cancela solo y el horario se libera.
    * Antes de cancelar se confirma con Google que el evento ya no existe (si lo movieron de horario, se deja como está).
@@ -93,11 +97,43 @@ export function crearHandlers(d: Deps) {
     if (!v.ok) return error(req, 400, "datos", v.mensaje);
     const desde = instante(v.desde), hasta = instante(sumarDias(v.desde, v.dias));
     const pros = profesionalesDe(d.neg, v.sucursal).map((p) => p.id);
-    let [ocup, cal] = await Promise.all([d.db.ocupados(desde, hasta, pros), bloqueosCalendario(desde, hasta)]);
+    const [ocup0, cal, bl] = await Promise.all([d.db.ocupados(desde, hasta, pros), bloqueosCalendario(desde, hasta), d.db.bloqueosEn(desde, hasta)]);
+    let ocup = ocup0;
     if (await sincronizarBorrados(desde, hasta, cal.eventos)) ocup = await d.db.ocupados(desde, hasta, pros);
-    const dias = disponibilidad({ neg: d.neg, sucursal: v.sucursal, servicio: v.servicio, barbero: v.barbero, desde: v.desde, dias: v.dias, bloqueos: unirOcupados(ocup, cal.b), ahora: ya });
+    const dias = disponibilidad({
+      neg: d.neg, sucursal: v.sucursal, servicio: v.servicio, barbero: v.barbero, desde: v.desde, dias: v.dias,
+      bloqueos: unirOcupados([...ocup, ...ocupadosPorBloqueos(bl)], cal.b), ahora: ya,
+    });
     return json(req, 200, { ok: true, dias, calendario: cal.ok });
   });
+
+  /** Crea el evento del turno en Google Calendar y guarda su id. Si Google falla, el turno queda igual. */
+  const eventoDeTurno = async (t: {
+    id: string; codigo: string; barbero: string; sucursal: string; servicio: string; inicio: Date; fin: Date;
+    nombre: string; telefono: string; nota: string; origen: "web" | "panel"; sobreturno: boolean;
+  }): Promise<boolean> => {
+    if (!d.calendario) return false;
+    const servicio = nombreDe(d.neg.servicios, t.servicio), barbero = nombreDe(d.neg.profesionales, t.barbero);
+    const suc = d.neg.sucursales.find((s) => s.id === t.sucursal)!;
+    try {
+      const eventId = await d.calendario.crear({
+        summary: `${barbero} · ${servicio} — ${t.nombre}${t.sobreturno ? " (sobreturno)" : ""} [${t.codigo}]`,
+        location: `${suc.nombre} — ${suc.direccion}`,
+        description: [
+          `Código: ${t.codigo}`, `Cliente: ${t.nombre}`,
+          t.telefono ? `WhatsApp: ${t.telefono} → https://wa.me/${numeroWhatsApp(t.telefono)}` : "",
+          `Servicio: ${servicio}`, `Barbero: ${barbero}`, `Sucursal: ${suc.nombre}`,
+          t.nota ? `Comentario: ${t.nota}` : "", "",
+          t.origen === "web" ? "Reservado desde la página." : t.sobreturno ? "Sobreturno cargado desde el panel." : "Cargado desde el panel de la barbería.",
+        ].filter((l, i, a) => l !== "" || (i > 0 && a[i - 1] !== "")).join("\n"),
+        start: { dateTime: t.inicio.toISOString(), timeZone: "America/Argentina/Buenos_Aires" },
+        end: { dateTime: t.fin.toISOString(), timeZone: "America/Argentina/Buenos_Aires" },
+        extendedProperties: { private: { turno_id: t.id, barbero: t.barbero, codigo: t.codigo } },
+      });
+      await d.db.guardarEvento(t.id, eventId);
+      return true;
+    } catch (e) { log("Turno " + t.codigo + " guardado pero sin evento en Google:", (e as Error).message); return false; }
+  };
 
   /* ---------------------------- reservar ---------------------------- */
   const reservarH = envolver(async (req) => {
@@ -123,6 +159,7 @@ export function crearHandlers(d: Deps) {
       turno = await d.db.reservar({ ...r, token, limitePorDia: d.neg.maxReservasPorTelefonoDia });
     } catch (e) {
       if (e instanceof ErrorBase && (e.code === "23P01" || e.code === "40P01")) return error(req, 409, "ocupado", MENSAJE_OCUPADO);
+      if (e instanceof ErrorBase && /bloqueado/.test(e.message)) return error(req, 409, "ocupado", MENSAJE_OCUPADO);
       if (e instanceof ErrorBase && /limite_telefono/.test(e.message))
         return error(req, 429, "limite", `Ya hiciste ${d.neg.maxReservasPorTelefonoDia} reservas hoy con este número. Si necesitás otra, escribinos por WhatsApp.`);
       if (e instanceof ErrorBase && e.code === "23514") return error(req, 400, "datos", "Revisá los datos e intentá de nuevo.");
@@ -134,26 +171,7 @@ export function crearHandlers(d: Deps) {
     const suc = d.neg.sucursales.find((s) => s.id === r.sucursal)!;
 
     // Evento en el calendario de la barbería. Si Google falla, el turno igual queda reservado.
-    let enCalendario = false;
-    if (d.calendario) {
-      try {
-        const eventId = await d.calendario.crear({
-          summary: `${barbero} · ${servicio} — ${r.nombre} [${turno.codigo}]`,
-          location: `${suc.nombre} — ${suc.direccion}`,
-          description: [
-            `Código: ${turno.codigo}`, `Cliente: ${r.nombre}`,
-            `WhatsApp: ${r.telefono} → https://wa.me/${numeroWhatsApp(r.telefono)}`,
-            `Servicio: ${servicio}`, `Barbero: ${barbero}`, `Sucursal: ${suc.nombre}`,
-            r.nota ? `Comentario: ${r.nota}` : "", "", "Reservado desde la página.",
-          ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n"),
-          start: { dateTime: r.inicio.toISOString(), timeZone: "America/Argentina/Buenos_Aires" },
-          end: { dateTime: r.fin.toISOString(), timeZone: "America/Argentina/Buenos_Aires" },
-          extendedProperties: { private: { turno_id: turno.id, barbero: r.barbero, codigo: turno.codigo } },
-        });
-        await d.db.guardarEvento(turno.id, eventId);
-        enCalendario = true;
-      } catch (e) { log("Turno " + turno.codigo + " reservado pero sin evento en Google:", (e as Error).message); }
-    }
+    const enCalendario = await eventoDeTurno({ ...r, id: turno.id, codigo: turno.codigo, origen: "web", sobreturno: false });
 
     return json(req, 201, {
       ok: true, codigo: turno.codigo, cancelarUrl, enCalendario,
@@ -242,10 +260,48 @@ export function crearHandlers(d: Deps) {
       id: t.id, codigo: t.codigo, fecha, dia: fechaCorta(fecha), hora: horaAR(t.inicio), horaFin: horaAR(t.fin),
       barberoId: t.barbero, barbero: nombreDe(d.neg.profesionales, t.barbero),
       sucursalId: t.sucursal, sucursal: nombreDe(d.neg.sucursales, t.sucursal),
-      servicio: nombreDe(d.neg.servicios, t.servicio), nombre: t.nombre, telefono: t.telefono, whatsapp: numeroWhatsApp(t.telefono), nota: t.nota || "",
+      servicio: nombreDe(d.neg.servicios, t.servicio), nombre: t.nombre, telefono: t.telefono || "", whatsapp: t.telefono ? numeroWhatsApp(t.telefono) : "", nota: t.nota || "",
+      sobreturno: t.sobreturno, origen: t.origen,
       estado: t.estado, canceladoPor: t.cancelado_por, canceladoAt: t.cancelado_at?.toISOString() ?? null,
       creado: t.created_at.toISOString(),
     };
+  };
+
+  const vistaBloqueo = (x: Bloqueo) => {
+    const fecha = fechaAR(x.inicio);
+    return {
+      id: x.id, fecha, desde: horaAR(x.inicio), hasta: horaAR(x.fin), todoElDia: x.fin.getTime() - x.inicio.getTime() >= 864e5,
+      inicio: x.inicio.toISOString(), fin: x.fin.toISOString(),
+      sucursalId: x.sucursal, barberoId: x.barbero, barbero: x.barbero ? nombreDe(d.neg.profesionales, x.barbero) : null, motivo: x.motivo || "",
+    };
+  };
+  /** Eventos cargados a mano en Google Calendar (almuerzos, feriados...), para mostrarlos en la agenda. */
+  const vistaEventoGoogle = (ev: EventoGoogle) => {
+    const p = ev.extendedProperties?.private;
+    if (ev.status === "cancelled" || ev.transparency === "transparent" || p?.turno_id || p?.bloqueo_id) return null;
+    const ini = ev.start?.dateTime ? new Date(ev.start.dateTime) : ev.start?.date ? instante(ev.start.date) : null;
+    const fin = ev.end?.dateTime ? new Date(ev.end.dateTime) : ev.end?.date ? instante(ev.end.date) : null;
+    if (!ini || !fin || isNaN(ini.getTime()) || isNaN(fin.getTime()) || fin <= ini) return null;
+    return { titulo: (ev.summary || "Ocupado").slice(0, 80), inicio: ini.toISOString(), fin: fin.toISOString(), barberos: barberosDelTitulo(d.neg, ev.summary || ""), todoElDia: !ev.start?.dateTime };
+  };
+  const validarTurnoPanel = (b: Record<string, unknown>, ya: Date):
+    { ok: true; datos: { barbero: string; sucursal: string; servicio: string; inicio: Date; fin: Date; nombre: string; telefono: string; nota: string; sobreturno: boolean } }
+    | { ok: false; mensaje: string } => {
+    const txt = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+    const sucursal = txt(b.sucursal), barbero = txt(b.barbero), servicio = txt(b.servicio), fecha = txt(b.fecha), hora = txt(b.hora);
+    const nombre = txt(b.nombre).replace(/\s+/g, " "), telefono = txt(b.telefono).replace(/\D/g, ""), nota = txt(b.nota);
+    if (!d.neg.sucursales.some((s) => s.id === sucursal)) return { ok: false, mensaje: "Elegí la sucursal." };
+    if (!profesionalesDe(d.neg, sucursal).some((p) => p.id === barbero)) return { ok: false, mensaje: "Elegí un barbero de esa sucursal." };
+    const srv = d.neg.servicios.find((s) => s.id === servicio);
+    if (!srv) return { ok: false, mensaje: "Elegí el servicio." };
+    if (!esFecha(fecha) || !esHora(hora)) return { ok: false, mensaje: "Elegí el día y la hora." };
+    const hoy = fechaAR(ya);
+    if (fecha < sumarDias(hoy, -7) || fecha > sumarDias(hoy, 120)) return { ok: false, mensaje: "Esa fecha está fuera de la agenda." };
+    if (nombre.length < 2 || nombre.length > 80 || /[<>]/.test(nombre)) return { ok: false, mensaje: "Escribí el nombre del cliente." };
+    if (telefono && (telefono.length < 8 || telefono.length > 15)) return { ok: false, mensaje: "Revisá el WhatsApp (o dejalo vacío)." };
+    if (nota.length > 300) return { ok: false, mensaje: "El comentario es demasiado largo." };
+    const inicio = instante(fecha, hora), fin = new Date(inicio.getTime() + srv.min * 60000);
+    return { ok: true, datos: { sucursal, barbero, servicio, inicio, fin, nombre, telefono, nota, sobreturno: b.sobreturno === true } };
   };
 
   const panelH = envolver(async (req) => {
@@ -267,12 +323,13 @@ export function crearHandlers(d: Deps) {
       const ini = instante(desde), fin = instante(sumarDias(desde, dias));
       const cal = await bloqueosCalendario(ini, fin);
       const borrados = await sincronizarBorrados(ini, fin, cal.eventos);
-      const [turnos, cancelaciones] = await Promise.all([
-        d.db.panelTurnos(ini, fin), d.db.panelCancelaciones(new Date(ya.getTime() - 3 * 864e5)),
+      const [turnos, cancelaciones, bl] = await Promise.all([
+        d.db.panelTurnos(ini, fin), d.db.panelCancelaciones(new Date(ya.getTime() - 3 * 864e5)), d.db.bloqueosEn(ini, fin),
       ]);
       return json(req, 200, {
         ok: true, hoy: fechaAR(ya), desde, dias, calendario: cal.ok, borradosDelCalendario: borrados,
         turnos: turnos.map(vistaPanel), cancelaciones: cancelaciones.map(vistaPanel),
+        bloqueos: bl.map(vistaBloqueo), eventosGoogle: (cal.eventos || []).map(vistaEventoGoogle).filter(Boolean),
       });
     }
 
@@ -289,6 +346,79 @@ export function crearHandlers(d: Deps) {
         ok: true, resultado: r.resultado,
         turno: { ...infoTurno(r), nombre: r.nombre, telefono: r.telefono, whatsapp: r.telefono ? numeroWhatsApp(r.telefono) : null },
       });
+    }
+
+    if (b.accion === "crear") {
+      const v = validarTurnoPanel(b, ya);
+      if (!v.ok) return error(req, 400, "datos", v.mensaje);
+      const t = v.datos, token = nuevoToken();
+      let creado: { id: string; codigo: string };
+      try {
+        creado = await d.db.panelCrear({ ...t, token });
+      } catch (e) {
+        if (e instanceof ErrorBase && (e.code === "23P01" || e.code === "40P01")) {
+          const c = await d.db.conflicto(t.barbero, t.inicio, t.fin);
+          const barbero = nombreDe(d.neg.profesionales, t.barbero);
+          return json(req, 409, {
+            ok: false, error: "superpuesto",
+            mensaje: c ? `${barbero} ya tiene a ${c.nombre} a las ${horaAR(c.inicio)}.` : `${barbero} ya tiene un turno en ese horario.`,
+          });
+        }
+        if (e instanceof ErrorBase && e.code === "23514") return error(req, 400, "datos", "Revisá los datos del turno.");
+        throw e;
+      }
+      const enCalendario = await eventoDeTurno({ ...t, ...creado, origen: "panel" });
+      const fecha = fechaAR(t.inicio);
+      return json(req, 201, {
+        ok: true, enCalendario, codigo: creado.codigo,
+        cancelarUrl: t.telefono ? `${d.siteUrl.replace(/\/$/, "")}/cancelar/?t=${token}` : null,
+        turno: {
+          id: creado.id, codigo: creado.codigo, fecha, dia: fechaCorta(fecha), hora: horaAR(t.inicio), horaFin: horaAR(t.fin),
+          barberoId: t.barbero, barbero: nombreDe(d.neg.profesionales, t.barbero), sucursalId: t.sucursal, sucursal: nombreDe(d.neg.sucursales, t.sucursal),
+          servicio: nombreDe(d.neg.servicios, t.servicio), nombre: t.nombre, telefono: t.telefono, whatsapp: t.telefono ? numeroWhatsApp(t.telefono) : "",
+          nota: t.nota, estado: "confirmado", canceladoPor: null, canceladoAt: null, creado: ya.toISOString(), sobreturno: t.sobreturno, origen: "panel",
+        },
+      });
+    }
+
+    if (b.accion === "bloquear") {
+      const suc = d.neg.sucursales.find((s) => s.id === b.sucursal);
+      if (!suc) return error(req, 400, "datos", "Elegí la sucursal.");
+      const barbero = b.barbero ? String(b.barbero) : null;
+      if (barbero && !profesionalesDe(d.neg, suc.id).some((p) => p.id === barbero)) return error(req, 400, "datos", "Ese barbero no es de esa sucursal.");
+      if (!esFecha(b.fecha)) return error(req, 400, "datos", "Elegí el día.");
+      const todoElDia = b.todoElDia === true;
+      if (!todoElDia && (!esHora(b.desde) || !esHora(b.hasta) || b.hasta <= b.desde)) return error(req, 400, "datos", "Revisá el horario: \"hasta\" tiene que ser después de \"desde\".");
+      const motivo = typeof b.motivo === "string" ? b.motivo.trim().slice(0, 80) : "";
+      const ini = todoElDia ? instante(b.fecha) : instante(b.fecha, b.desde as string);
+      const fin = todoElDia ? instante(sumarDias(b.fecha, 1)) : instante(b.fecha, b.hasta as string);
+      const id = await d.db.bloquear(suc.id, barbero, ini, fin, motivo);
+      if (d.calendario) {
+        try {
+          const quien = barbero ? nombreDe(d.neg.profesionales, barbero) : `toda ${suc.nombre}`;
+          const evId = await d.calendario.crear({
+            summary: `Bloqueado · ${quien}${motivo ? " — " + motivo : ""}`,
+            location: suc.nombre, description: "Horario bloqueado desde el panel de la barbería. Para liberarlo, quitalo desde el panel.",
+            ...(todoElDia
+              ? { start: { date: b.fecha }, end: { date: sumarDias(b.fecha, 1) } }
+              : { start: { dateTime: ini.toISOString(), timeZone: "America/Argentina/Buenos_Aires" }, end: { dateTime: fin.toISOString(), timeZone: "America/Argentina/Buenos_Aires" } }),
+            extendedProperties: { private: { bloqueo_id: id } },
+          });
+          await d.db.bloqueoEvento(id, evId);
+        } catch (e) { log("Bloqueo guardado pero sin evento en Google:", (e as Error).message); }
+      }
+      return json(req, 201, { ok: true, bloqueo: vistaBloqueo({ id, sucursal: suc.id, barbero, inicio: ini, fin, motivo }) });
+    }
+
+    if (b.accion === "desbloquear") {
+      const id = String(b.id ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return error(req, 400, "datos", "Bloqueo inválido.");
+      const ev = await d.db.desbloquear(id);
+      if (ev === null) return error(req, 404, "no_encontrado", "Ese bloqueo ya no existe.");
+      if (ev && d.calendario) {
+        try { await d.calendario.borrar(ev); } catch (e) { log("No se pudo borrar el evento del bloqueo:", (e as Error).message); }
+      }
+      return json(req, 200, { ok: true });
     }
 
     return error(req, 400, "datos", "Acción desconocida.");

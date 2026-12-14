@@ -14,9 +14,15 @@ export interface ResultadoCancelar {
 }
 export interface TurnoPanel {
   id: string; codigo: string; barbero: string; sucursal: string; servicio: string; inicio: Date; fin: Date;
-  nombre: string; telefono: string; nota: string | null; estado: "confirmado" | "cancelado";
+  nombre: string; telefono: string | null; nota: string | null; estado: "confirmado" | "cancelado";
   cancelado_por: "cliente" | "barberia" | "calendario" | null; cancelado_at: Date | null; created_at: Date;
+  sobreturno: boolean; origen: "web" | "panel";
 }
+export interface TurnoDelPanel {
+  barbero: string; sucursal: string; servicio: string; inicio: Date; fin: Date;
+  nombre: string; telefono: string; nota: string; token: string; sobreturno: boolean;
+}
+export interface Bloqueo { id: string; sucursal: string; barbero: string | null; inicio: Date; fin: Date; motivo: string | null }
 export interface ResultadoPanelCancelar {
   resultado: "cancelado" | "ya_cancelado" | "no_encontrado";
   codigo: string | null; barbero: string | null; sucursal: string | null; servicio: string | null;
@@ -43,7 +49,16 @@ export interface Db {
   panelCancelaciones(desde: Date): Promise<TurnoPanel[]>;
   panelCancelar(id: string, por: "barberia" | "calendario"): Promise<ResultadoPanelCancelar>;
   turnosConEvento(desde: Date, hasta: Date): Promise<{ id: string; google_event_id: string }[]>;
+  panelCrear(t: TurnoDelPanel): Promise<{ id: string; codigo: string }>;
+  conflicto(barbero: string, inicio: Date, fin: Date): Promise<{ nombre: string; inicio: Date } | null>;
+  bloquear(sucursal: string, barbero: string | null, inicio: Date, fin: Date, motivo: string): Promise<string>;
+  bloqueoEvento(id: string, eventId: string): Promise<void>;
+  desbloquear(id: string): Promise<string | null>;
+  bloqueosEn(desde: Date, hasta: Date): Promise<Bloqueo[]>;
 }
+
+// deno-lint-ignore no-explicit-any
+export const filaBloqueo = (x: any): Bloqueo => ({ ...x, inicio: new Date(x.inicio), fin: new Date(x.fin) });
 
 // deno-lint-ignore no-explicit-any
 export const filaPanel = (x: any): TurnoPanel => ({
@@ -99,6 +114,24 @@ export function dbSupabase(url: string, claveServicio: string, f: typeof fetch =
     },
     async turnosConEvento(desde, hasta) {
       return await rpc("turnos_con_evento", { p_desde: desde.toISOString(), p_hasta: hasta.toISOString() });
+    },
+    async panelCrear(t) {
+      return (await rpc("panel_crear_turno", {
+        p_barbero: t.barbero, p_sucursal: t.sucursal, p_servicio: t.servicio, p_inicio: t.inicio.toISOString(), p_fin: t.fin.toISOString(),
+        p_nombre: t.nombre, p_telefono: t.telefono, p_nota: t.nota, p_token: t.token, p_sobreturno: t.sobreturno,
+      }))[0];
+    },
+    async conflicto(barbero, inicio, fin) {
+      const x = (await rpc("panel_conflicto", { p_barbero: barbero, p_inicio: inicio.toISOString(), p_fin: fin.toISOString() }))[0];
+      return x ? { nombre: x.nombre, inicio: new Date(x.inicio) } : null;
+    },
+    async bloquear(sucursal, barbero, inicio, fin, motivo) {
+      return await rpc("panel_bloquear", { p_sucursal: sucursal, p_barbero: barbero, p_inicio: inicio.toISOString(), p_fin: fin.toISOString(), p_motivo: motivo });
+    },
+    async bloqueoEvento(id, eventId) { await rpc("panel_bloqueo_evento", { p_id: id, p_event_id: eventId }); },
+    async desbloquear(id) { return (await rpc("panel_desbloquear", { p_id: id })) ?? null; },
+    async bloqueosEn(desde, hasta) {
+      return (await rpc("bloqueos_en", { p_desde: desde.toISOString(), p_hasta: hasta.toISOString() })).map(filaBloqueo);
     },
   };
 }

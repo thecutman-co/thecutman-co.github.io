@@ -147,7 +147,7 @@ export function bloqueosDeGoogle(neg: Negocio, eventos: EventoGoogle[]): Bloqueo
   const out: Bloqueos = { porBarbero: {}, todos: [] };
   for (const ev of eventos) {
     if (ev.status === "cancelled" || ev.transparency === "transparent") continue;
-    if (ev.extendedProperties?.private?.turno_id) continue;
+    if (ev.extendedProperties?.private?.turno_id || ev.extendedProperties?.private?.bloqueo_id) continue;
     const ini = ev.start?.dateTime ? Date.parse(ev.start.dateTime) : ev.start?.date ? instante(ev.start.date).getTime() : NaN;
     const fin = ev.end?.dateTime ? Date.parse(ev.end.dateTime) : ev.end?.date ? instante(ev.end.date).getTime() : NaN;
     if (!isFinite(ini) || !isFinite(fin) || fin <= ini) continue;

@@ -40,6 +40,6 @@ Deno.serve({ port: PUERTO, onListen: () => console.log(`Funciones locales en htt
     const r = await db.reservar({ ...b, inicio: new Date(b.inicio), fin: new Date(b.fin), limitePorDia: 99 });
     return json(r);
   }
-  if (p === "/_prueba/reset" && req.method === "POST") { await pool.query("truncate turnos"); google.eventos.clear(); avisos.length = 0; return json({ ok: true }); }
+  if (p === "/_prueba/reset" && req.method === "POST") { await pool.query("truncate turnos, bloqueos"); google.eventos.clear(); avisos.length = 0; return json({ ok: true }); }
   return json({ error: "no existe" }, 404);
 });

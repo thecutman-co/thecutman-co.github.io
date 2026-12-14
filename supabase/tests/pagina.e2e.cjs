@@ -18,7 +18,7 @@ async function pagina(browser) {
   // La página usa el sistema local en vez de Supabase (solo para la prueba)
   await ctx.route("**/data.js", async (r) => {
     const res = await r.fetch();
-    r.fulfill({ response: res, body: (await res.text()).replace('funcionesUrl: ""', `funcionesUrl: "${FUN}/functions/v1"`) });
+    r.fulfill({ response: res, body: (await res.text()).replace(/funcionesUrl: "[^"]*"/, `funcionesUrl: "${FUN}/functions/v1"`) });
   });
   await ctx.route("https://wa.me/**", (r) => r.fulfill({ contentType: "text/html", body: "<title>wa</title>" }));
   const p = await ctx.newPage(); p.errs = []; p.on("pageerror", (e) => p.errs.push(e.message));
@@ -200,6 +200,8 @@ const barberosLibres = async (p, hora) => {
     ok((await p.textContent("#login-error")).includes("clave"), "con clave equivocada no entra");
     await p.fill("#in-clave", "clave-panel-de-prueba"); await p.click("#btn-entrar"); await p.waitForSelector(".pn-dias");
     ok(true, "con la clave correcta entra");
+    ok(await p.locator(".ag-col").count() === 4, "entra en la vista Agenda, con una columna por barbero");
+    await p.click('[data-vista="lista"]');
     ok((await p.textContent(".pn-avisos")).includes("Lucía Paz") && (await p.textContent(".pn-avisos")).includes("Canceló el cliente"), "arriba muestra la cancelación que hizo el cliente");
     await p.click(`[data-dia="${DIA}"]`);
     const card = p.locator(".pn-turno", { hasText: "Pedro Sosa" });
@@ -233,9 +235,67 @@ const barberosLibres = async (p, hora) => {
     await fetch(FUN + "/_prueba/google?id=" + encodeURIComponent(ev.id), { method: "DELETE" });
     ok(JSON.stringify(await barberosLibres(p, "16:00")).includes("diego"), "después de borrar el evento, las 16:00 de Diego vuelven a estar libres");
     await p.goto(SITE + "panel/"); await p.fill("#in-clave", "clave-panel-de-prueba"); await p.click("#btn-entrar"); await p.waitForSelector(".pn-dias");
-    await p.click(`[data-dia="${DIA}"]`);
+    await p.click('[data-vista="lista"]'); await p.click(`[data-dia="${DIA}"]`);
     ok((await p.locator(".pn-turno", { hasText: "Juan Paz" }).textContent()).includes("Borrado del Google Calendar"), "en el panel figura como borrado del Google Calendar");
     await p.context().close();
+  }
+
+  console.log("10) Agenda del panel: cargar turno, sobreturno, bloquear y quitar bloqueo");
+  {
+    const p = await pagina(b); await p.goto(SITE + "panel/");
+    await p.fill("#in-clave", "clave-panel-de-prueba"); await p.click("#btn-entrar"); await p.waitForSelector(".ag-col");
+    await p.click(`[data-dia="${DIA}"]`); await p.click('[data-suc="ven"]');
+    ok(await p.locator(".ag-col").count() === 2 && (await p.textContent(".ag-grid")).includes("Javier"), "con VEN elegida muestra solo a Javier y Diego");
+    const col = p.locator('.ag-col[data-barbero="javier"]');
+    const desde = +(await col.getAttribute("data-desde"));
+    await p.evaluate(() => { document.querySelector(".ag").scrollTop = 99999; });
+    await col.click({ position: { x: 8, y: ((18 * 60 + 30 - desde) / 30) * 56 + 6 } });
+    await p.waitForSelector("#f-turno");
+    ok(await p.inputValue('[name="hora"]') === "18:30" && await p.inputValue('[name="barbero"]') === "javier" && await p.inputValue('[name="fecha"]') === DIA,
+      "tocar un horario libre abre el formulario con barbero, día y hora puestos");
+    await p.fill('[name="nombre"]', "Ramiro Mostrador"); await p.click('#f-turno [type="submit"]');
+    await p.waitForSelector("#hj-titulo >> text=Turno cargado");
+    ok((await p.textContent(".hj")).includes("solo la barbería lo puede cancelar"), "turno sin WhatsApp: avisa que solo la barbería lo cancela");
+    await p.click(".hj [data-cerrar]");
+    ok(await col.locator(".ag-turno", { hasText: "Ramiro Mostrador" }).count() === 1, "el turno aparece en la columna de Javier");
+    ok((await api("/_prueba/google")).some((e) => e.summary.includes("Ramiro Mostrador")), "y en Google Calendar");
+    const p2 = await pagina(b);
+    ok(!JSON.stringify(await barberosLibres(p2, "18:30")).includes("javier"), "la página ya no ofrece a Javier a las 18:30");
+
+    await p.click("#pn-nuevo"); await p.waitForSelector("#f-turno");
+    await p.selectOption('#f-turno [name="sucursal"]', "ven"); await p.selectOption('#f-turno [name="barbero"]', "javier");
+    await p.fill('[name="fecha"]', DIA); await p.fill('[name="hora"]', "18:30");
+    await p.fill('[name="nombre"]', "Ezequiel Extra"); await p.fill('[name="telefono"]', "11 5555 7777"); await p.click('#f-turno [type="submit"]');
+    await p.waitForSelector(".hj-sobre:not([hidden])");
+    ok((await p.textContent(".hj-sobre")).includes("Javier ya tiene a Ramiro Mostrador a las 18:30"), "si el horario está ocupado avisa con quién choca");
+    await p.click("#hj-sobreturno"); await p.waitForSelector("#hj-titulo >> text=Sobreturno cargado");
+    const conf = new URL(await p.locator(".hj a", { hasText: "Mandarle la confirmación" }).getAttribute("href"));
+    ok(conf.pathname === "/5491155557777" && /Código: \w+\..*cancelar\/\?t=/.test(conf.searchParams.get("text")), "ofrece mandarle la confirmación por WhatsApp con su link para cancelar");
+    await p.click(".hj [data-cerrar]");
+    ok(await col.locator(".ag-turno.es-sobre", { hasText: "Ezequiel Extra" }).count() === 1, "el sobreturno se ve al lado, marcado como sobreturno");
+    ok((await api("/_prueba/google")).some((e) => e.summary.includes("Ezequiel Extra (sobreturno)")), "en Google Calendar figura como sobreturno");
+
+    await p.click("#pn-bloquear"); await p.waitForSelector("#f-bloqueo");
+    await p.selectOption('#f-bloqueo [name="sucursal"]', "ven"); await p.selectOption('#f-bloqueo [name="barbero"]', "diego");
+    await p.fill('#f-bloqueo [name="fecha"]', DIA); await p.fill('[name="desde"]', "19:00"); await p.fill('[name="hasta"]', "20:00"); await p.fill('[name="motivo"]', "Trámite");
+    await p.click('#f-bloqueo [type="submit"]'); await p.waitForSelector('.ag-col[data-barbero="diego"] .ag-bloqueo');
+    ok((await p.textContent('.ag-col[data-barbero="diego"] .ag-bloqueo')).includes("Trámite"), "el bloqueo se ve en la columna de Diego");
+    ok(!JSON.stringify(await barberosLibres(p2, "19:00")).includes("diego"), "la página deja de ofrecer a Diego a las 19:00");
+    ok(JSON.stringify(await barberosLibres(p2, "19:00")).includes("javier"), "a Javier no lo toca");
+    await p.click('.ag-col[data-barbero="diego"] .ag-bloqueo'); await p.click("#hj-quitar");
+    await p.waitForSelector("text=vuelve a estar disponible");
+    ok(await p.locator(".ag-bloqueo").count() === 0, "al quitar el bloqueo desaparece de la agenda");
+    ok(JSON.stringify(await barberosLibres(p2, "19:00")).includes("diego"), "y la página vuelve a ofrecer a Diego a las 19:00");
+
+    await col.locator(".ag-turno", { hasText: "Ramiro Mostrador" }).click(); await p.click("#hj-cancelar"); await p.click("#hj-si");
+    await p.waitForSelector("#hj-titulo >> text=Turno cancelado");
+    ok(await p.locator(".hj a", { hasText: "WhatsApp" }).count() === 0, "al cancelar un turno sin WhatsApp no ofrece mensaje");
+    await p.click(".hj [data-cerrar]");
+    ok(await col.locator(".ag-turno", { hasText: "Ramiro Mostrador" }).count() === 0, "el turno cancelado sale de la agenda");
+    await p.click('[data-vista="lista"]');
+    ok((await p.locator(".pn-turno", { hasText: "Ezequiel Extra" }).textContent()).includes("Sobreturno"), "en la Lista también figura el sobreturno");
+    ok(!p.errs.length, "sin errores de JavaScript" + (p.errs.length ? ": " + p.errs.join(" | ") : ""));
+    await p.context().close(); await p2.context().close();
   }
 
   await b.close();

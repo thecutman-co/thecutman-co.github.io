@@ -1,6 +1,6 @@
 // Herramientas de prueba: base de datos PostgreSQL local y un Google Calendar falso.
 import pg from "npm:pg@8.13.1";
-import { type Db, ErrorBase, filaPanel } from "../functions/_shared/db.ts";
+import { type Db, ErrorBase, filaBloqueo, filaPanel } from "../functions/_shared/db.ts";
 import type { EventoGoogle } from "../functions/_shared/logica.ts";
 
 export const PGURL = Deno.env.get("PGURL") || "postgres://postgres@localhost:54329/turnos_test?host=/tmp";
@@ -28,6 +28,15 @@ export function dbPg(pool: pg.Pool): Db {
     async panelCancelaciones(desde) { return (await q("select * from panel_cancelaciones($1)", [desde])).map(filaPanel); },
     async panelCancelar(id, por) { return (await q("select * from panel_cancelar($1,$2)", [id, por]))[0]; },
     async turnosConEvento(desde, hasta) { return await q("select * from turnos_con_evento($1,$2)", [desde, hasta]); },
+    async panelCrear(t) {
+      return (await q("select * from panel_crear_turno($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
+        [t.barbero, t.sucursal, t.servicio, t.inicio, t.fin, t.nombre, t.telefono, t.nota, t.token, t.sobreturno]))[0];
+    },
+    async conflicto(barbero, inicio, fin) { return (await q("select * from panel_conflicto($1,$2,$3)", [barbero, inicio, fin]))[0] ?? null; },
+    async bloquear(sucursal, barbero, inicio, fin, motivo) { return (await q("select panel_bloquear($1,$2,$3,$4,$5) as id", [sucursal, barbero, inicio, fin, motivo]))[0].id; },
+    async bloqueoEvento(id, eventId) { await q("select panel_bloqueo_evento($1,$2)", [id, eventId]); },
+    async desbloquear(id) { return (await q("select panel_desbloquear($1) as e", [id]))[0]?.e ?? null; },
+    async bloqueosEn(desde, hasta) { return (await q("select * from bloqueos_en($1,$2)", [desde, hasta])).map(filaBloqueo); },
   };
 }
 

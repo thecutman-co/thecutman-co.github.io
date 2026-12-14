@@ -117,13 +117,15 @@ Guardá con **Confirmar cambios** (Commit changes). En 1 o 2 minutos, la página
 6. Reservá otro turno de PRUEBA y cancelalo **sin el link**: en la página, abajo de todo, **Cancelar un turno** → código + número.
 7. Reservá un tercero y que la barbería lo cancele desde el **panel** (`thecutman-co.github.io/panel/`, con la clave). Tiene que figurar como "Cancelado por la barbería" y ofrecer **Avisarle por WhatsApp**.
 8. Reservá un cuarto y que la barbería **borre el evento en Google Calendar**. Recargá la página: el horario tiene que volver a aparecer, y en el panel figura como "Borrado del Google Calendar".
+9. En el panel → **Agenda**, tocá un horario libre y cargá un turno: tiene que dejar de ofrecerse en la página. Cargá otro en el mismo horario: tiene que avisar con quién choca y dejar cargarlo como **sobreturno**.
+10. **Bloquear horario** para un barbero: ese horario desaparece de la página; al **Quitar bloqueo** vuelve.
 9. Borrá el evento de prueba del paso 3.
 
 ---
 
 ## Para el día a día
 
-- **Panel de la barbería:** `https://thecutman-co.github.io/panel/` (con la clave). Muestra los turnos de los próximos 14 días por día y sucursal, quién canceló y deja cancelar cualquier turno (sin plazo) con un botón para avisarle al cliente por WhatsApp. Conviene agregarlo a la pantalla de inicio del celular (en el navegador: **Compartir → Agregar a inicio** en iPhone, **⋮ → Agregar a la pantalla principal** en Android).
+- **Panel de la barbería:** `https://thecutman-co.github.io/panel/` (con la clave). Muestra la agenda de los próximos 14 días dividida por barbero (vista **Agenda**) o en lista, quién canceló, deja cancelar cualquier turno (sin plazo) con un botón para avisarle al cliente por WhatsApp, cargar turnos y sobreturnos hechos por teléfono o en el local, y bloquear horarios (de un barbero o de toda la sucursal). Conviene agregarlo a la pantalla de inicio del celular (en el navegador: **Compartir → Agregar a inicio** en iPhone, **⋮ → Agregar a la pantalla principal** en Android).
 - **Los turnos también se ven en Google Calendar**, en la app del celular. Cada evento tiene el nombre del cliente, su WhatsApp, el servicio y el código.
 - **Bloquear horarios:** evento con el nombre del barbero en el título ("Almuerzo Javier", "Médico Diego") → bloquea solo a él. Sin nombres ("Feriado", "Cerrado") → bloquea a todos. Eventos de todo el día → bloquean el día entero.
 - **Cómo se cancela un turno** (en todos los casos el horario vuelve a aparecer en la página):

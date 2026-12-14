@@ -16,7 +16,7 @@ const reservar = (c, o) => c.query(
   [o.barbero || "javier", "ven", "shaver", o.inicio, o.fin, o.nombre || "Cliente Prueba", o.tel || "1144445555", o.nota || "", o.token || token()]);
 const errorCode = async (p) => { try { await p; return null; } catch (e) { return e.code + ":" + e.message; } };
 
-await db.query("truncate turnos");
+await db.query("truncate turnos, bloqueos");
 const dia = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
 const h = (hh, mm = 0) => `${dia}T${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:00-03:00`;
 
@@ -141,6 +141,47 @@ await t("RLS: el rol anon no puede usar las funciones del panel", async () => {
   for (const sql of ["select * from panel_turnos(now(), now())", "select * from panel_cancelaciones(now())",
     "select turno_token_por_codigo('AAAAAA','11111111')", "select * from turnos_con_evento(now(), now())",
     "select * from panel_cancelar(gen_random_uuid(), 'barberia')"]) {
+    await db.query("begin; set local role anon");
+    assert.match(await errorCode(db.query(sql)), /^42501/, sql);
+    await db.query("rollback");
+  }
+});
+const panelTurno = (o) => db.query("select * from panel_crear_turno($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
+  [o.barbero, o.sucursal || "ven", "shaver", o.inicio, o.fin, o.nombre || "Cliente Local", o.tel ?? "", "", token(), !!o.sobre]);
+await t("agenda: la barbería carga un turno sin WhatsApp (cliente que llamó o vino al local)", async () => {
+  const r = (await panelTurno({ barbero: "diego", inicio: h(19), fin: h(19, 30) })).rows[0];
+  const v = (await db.query("select origen, telefono, sobreturno from turnos where id=$1", [r.id])).rows[0];
+  assert.deepEqual(v, { origen: "panel", telefono: null, sobreturno: false });
+});
+await t("agenda: un turno común encima de otro se rechaza; como sobreturno se acepta", async () => {
+  assert.match(await errorCode(panelTurno({ barbero: "diego", inicio: h(19), fin: h(19, 30) })), /^23P01/);
+  const c = (await db.query("select * from panel_conflicto('diego',$1,$2)", [h(19), h(19, 30)])).rows[0];
+  assert.equal(c.nombre, "Cliente Local");
+  await panelTurno({ barbero: "diego", inicio: h(19), fin: h(19, 30), sobre: true, nombre: "Sobre Turno" });
+  const n = (await db.query("select count(*)::int n from turnos where barbero='diego' and inicio=$1 and estado='confirmado'", [h(19)])).rows[0].n;
+  assert.equal(n, 2);
+});
+await t("agenda: desde la página no se puede reservar un turno sin WhatsApp", async () => {
+  assert.match(await errorCode(db.query("insert into turnos (barbero,sucursal,servicio,inicio,fin,nombre,token_cancelacion,codigo) values ('x','ven','s',now(),now()+interval '1 hour','Ana',$1,'ZZZZZ2')", [token()])), /^23514/);
+});
+await t("bloqueos: un horario bloqueado no se puede reservar desde la página (solo ese barbero)", async () => {
+  const id = (await db.query("select panel_bloquear('ven','javier',$1,$2,'Médico') as id", [h(20), h(21)])).rows[0].id;
+  assert.match(await errorCode(reservar(db, { barbero: "javier", inicio: h(20), fin: h(20, 30), tel: "1100000030" })), /bloqueado/);
+  await reservar(db, { barbero: "diego", inicio: h(20), fin: h(20, 30), tel: "1100000031" });
+  const lista = (await db.query("select * from bloqueos_en($1,$2)", [h(0), h(23, 59)])).rows;
+  assert.ok(lista.some((b) => b.id === id && b.motivo === "Médico"));
+  assert.equal((await db.query("select panel_desbloquear($1) as e", [id])).rows[0].e, "");
+  await reservar(db, { barbero: "javier", inicio: h(20), fin: h(20, 30), tel: "1100000032" });
+});
+await t("bloqueos: bloquear toda la sucursal frena a todos sus barberos, no a los de la otra", async () => {
+  const id = (await db.query("select panel_bloquear('vila',null,$1,$2,'Corte de luz') as id", [h(21), h(22)])).rows[0].id;
+  assert.match(await errorCode(db.query("select * from reservar_turno($1,'vila','nino',$2,$3,'Ana Paz','1100000033','',$4)", ["tadeo", h(21), h(21, 30), token()])), /bloqueado/);
+  await reservar(db, { barbero: "javier", inicio: h(21), fin: h(21, 30), tel: "1100000034" });
+  await db.query("select panel_desbloquear($1)", [id]);
+});
+await t("RLS: el rol anon no puede ver bloqueos ni cargar turnos del panel", async () => {
+  for (const sql of ["select * from bloqueos", "select * from bloqueos_en(now(), now())",
+    "select panel_bloquear('ven','javier',now(),now()+interval '1 hour','x')"]) {
     await db.query("begin; set local role anon");
     assert.match(await errorCode(db.query(sql)), /^42501/, sql);
     await db.query("rollback");
