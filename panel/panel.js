@@ -161,7 +161,7 @@
       '<div class="pn-head"><div><p class="eyebrow">Barbería</p><h1>Turnos</h1></div>' +
       '<div class="pn-tools"><button class="btn btn-ghost btn-sm" id="pn-actualizar" type="button">Actualizar</button>' +
       '<button class="btn btn-ghost btn-sm" id="pn-salir" type="button">Salir</button></div></div>' +
-      '<p class="pn-sub">Actualizado ' + esc(hora) + " · se actualiza solo cada minuto" +
+      '<p class="pn-sub">Actualizado ' + esc(hora) + " · se actualiza solo cada 30 segundos" +
       (j.calendario ? "" : ' · <span class="pn-warn">Google Calendar no respondió: se muestran los turnos de la página</span>') + "</p>" +
       (aviso ? '<p class="alert">' + esc(aviso) + "</p>" : "") +
       (recientes.length ?
@@ -219,7 +219,9 @@
       st.datos.turnos.forEach(function (t) {
         if (t.id === id && t.estado === "confirmado") { t.estado = "cancelado"; t.canceladoPor = "barberia"; t.canceladoAt = new Date().toISOString(); }
       });
-      st.recien[id] = true;
+      if (j.resultado !== "ya_cancelado") st.recien[id] = true;
+      sincronizar();
+      if (j.resultado === "ya_cancelado") return pintar("Ese turno ya lo había cancelado otra persona. El horario está libre.");
       var tc = st.datos.turnos.filter(function (t) { return t.id === id; })[0];
       pintar("Turno cancelado. El horario ya quedó libre en la página." + (tc && tc.whatsapp ? " Avisale al cliente con el botón de WhatsApp." : ""));
     }).catch(function () { st.abierto = null; pintar("No pudimos conectarnos. El turno NO se canceló: probá de nuevo."); });
@@ -377,6 +379,14 @@
       g.scrollTop = ahora ? Math.max(0, parseFloat(ahora.style.top) - PX) : 0;
     }
     g.addEventListener("scroll", function () { st.scrollAgenda = { k: clave, x: g.scrollLeft, y: g.scrollTop }; }, { passive: true });
+  }
+
+  /** Después de un cambio, trae lo que hicieron las otras compus/celus (sin mostrar "Actualizando…"). */
+  function sincronizar() { setTimeout(function () { cargar(true); }, 300); }
+  function errorConfirmar(h, msg) {
+    var c = h.querySelector(".hj-confirmar"); if (!c) return;
+    var p = c.querySelector(".alert") || c.insertBefore(document.createElement("p"), c.firstChild);
+    p.className = "alert"; p.textContent = msg;
   }
 
   /* ------------------------------ números ------------------------------ */
@@ -551,6 +561,7 @@
         st.datos.turnos.sort(function (a, b) { return (a.fecha + a.hora).localeCompare(b.fecha + b.hora); });
         st.dia = j.turno.fecha;
         listo(j);
+        sincronizar();
       }).catch(function () {
         botones.forEach(function (b) { b.disabled = false; }); principal.textContent = txt;
         errorHoja(h, "No pudimos conectarnos. El turno NO se guardó: probá de nuevo.");
@@ -601,14 +612,19 @@
         si.disabled = true; si.textContent = "Cancelando…";
         pedir({ accion: "cancelar", id: id }).then(function (j) {
           if (j._status === 401) { cerrarHoja(true); olvidar(); st.clave = ""; return login("Volvé a entrar con la clave."); }
-          if (!j.ok) { si.disabled = false; si.textContent = "Sí, cancelar"; return; }
-          t.estado = "cancelado"; t.canceladoPor = "barberia"; t.canceladoAt = new Date().toISOString(); st.recien[id] = true;
-          pintar();
-          abrirHoja("Turno cancelado",
-            "<p>El horario de las " + esc(t.hora) + " con " + esc(t.barbero) + " ya quedó libre en la página.</p>" +
+          if (!j.ok) {
+            cerrarHoja(true); sincronizar();
+            return pintar(j._status === 404 ? "Ese turno ya no existe. Se actualizó la agenda." : j.mensaje || "No se pudo cancelar el turno.");
+          }
+          var ya = j.resultado === "ya_cancelado";
+          t.estado = "cancelado"; t.canceladoPor = t.canceladoPor || "barberia"; t.canceladoAt = t.canceladoAt || new Date().toISOString(); if (!ya) st.recien[id] = true;
+          pintar(); sincronizar();
+          abrirHoja(ya ? "Ya estaba cancelado" : "Turno cancelado",
+            (ya ? "<p>Este turno ya lo había cancelado otra persona (desde otra compu o el cliente). El horario está libre.</p>" :
+            "<p>El horario de las " + esc(t.hora) + " con " + esc(t.barbero) + " ya quedó libre en la página.</p>") +
             '<div class="hj-acc">' + (t.whatsapp ? '<a class="btn btn-gold" href="' + esc(waCliente(t)) + '" target="_blank" rel="noopener">Avisarle por WhatsApp</a>' : "") +
             '<button class="btn btn-ghost" type="button" data-cerrar>Listo</button></div>');
-        }).catch(function () { si.disabled = false; si.textContent = "Sí, cancelar"; });
+        }).catch(function () { si.disabled = false; si.textContent = "Sí, cancelar"; errorConfirmar(h, "No pudimos conectarnos. El turno NO se canceló: probá de nuevo."); });
       });
     });
   }
@@ -651,6 +667,7 @@
         st.dia = j.bloqueo.fecha;
         cerrarHoja(true);
         pintar("Listo: ese horario ya no se ofrece en la página.");
+        sincronizar();
       }).catch(function () { b.disabled = false; b.textContent = "Bloquear"; errorHoja(h, "No pudimos conectarnos. Probá de nuevo."); });
     });
   }
@@ -671,7 +688,8 @@
         if (!j.ok && j._status !== 404) { b.disabled = false; b.textContent = "Quitar bloqueo"; return errorHoja(h, j.mensaje || "No se pudo quitar."); }
         st.datos.bloqueos = st.datos.bloqueos.filter(function (y) { return y.id !== id; });
         cerrarHoja(true);
-        pintar("Listo: ese horario vuelve a estar disponible en la página.");
+        pintar(j._status === 404 ? "Ese bloqueo ya lo había quitado otra persona." : "Listo: ese horario vuelve a estar disponible en la página.");
+        sincronizar();
       }).catch(function () { b.disabled = false; b.textContent = "Quitar bloqueo"; errorHoja(h, "No pudimos conectarnos. Probá de nuevo."); });
     });
   }
@@ -685,6 +703,6 @@
   }
   st.clave = leer();
   if (st.clave) cargar(); else login();
-  setInterval(function () { if (st.clave && st.datos && !st.abierto && !st.hoja && document.visibilityState !== "hidden") cargar(true); }, 60000);
+  setInterval(function () { if (st.clave && st.datos && !st.abierto && !st.hoja && document.visibilityState !== "hidden") cargar(true); }, 30000);
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && st.clave && st.datos && !st.abierto && !st.hoja) cargar(true); });
 })();
