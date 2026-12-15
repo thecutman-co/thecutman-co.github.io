@@ -152,7 +152,21 @@
   // barbero final del turno (si eligió "el primero disponible", el asignado)
   const finalPro = () => proById(state.pro === ANY ? state.asignado : state.pro);
 
+  // Con AgendaPro configurado, reservar (y cancelar) se hace en AgendaPro, como siempre.
+  const AGENDAPRO = (RES.agendaPro || "").trim();
+  const linkAgendaPro = (sucursalId) => {
+    const s = D.sucursales.find((x) => x.id === sucursalId);
+    return (s && s.agendaPro) || AGENDAPRO || (D.sucursales.length === 1 && D.sucursales[0].agendaPro) || "";
+  };
+  const usaAgendaPro = !!(AGENDAPRO || D.sucursales.some((s) => s.agendaPro));
+
   function open(sucursalId) {
+    if (usaAgendaPro) {
+      const url = linkAgendaPro(sucursalId);
+      if (url) { window.open(url, "_blank", "noopener"); return; }
+      // cada sucursal tiene su link y no se eligió ninguna: se elige la sucursal primero
+      return document.getElementById("sucursales")?.scrollIntoView({ behavior: "smooth" });
+    }
     if (state.step === 5) reset();
     if (sucursalId) { reset(); state.sucursal = sucursalId; state.step = 1; }
     else if (state.step === 0 && D.sucursales.length === 1) { state.sucursal = D.sucursales[0].id; state.step = 1; }
@@ -166,7 +180,19 @@
 
   document.querySelectorAll("[data-open-booking]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); open(); }));
   // "Cancelar un turno": con el sistema online va a /cancelar/ (código + número); sin él, por WhatsApp.
-  if (!API) document.querySelectorAll("[data-cancelar]").forEach((a) => {
+  if (usaAgendaPro) {
+    const url = linkAgendaPro();
+    document.querySelectorAll("[data-cancelar]").forEach((a) => {
+      if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener"; }
+      else { a.href = waLink("Hola, quiero cancelar mi turno"); a.target = "_blank"; a.rel = "noopener"; }
+    });
+    // Aviso chico para los clientes de siempre: se reserva igual que antes.
+    document.querySelectorAll(".hero-cta, .cta-card").forEach((el) => {
+      const p = document.createElement("p"); p.className = "agendapro-nota";
+      p.innerHTML = 'Reservás por <b>AgendaPro</b>, como siempre.';
+      (el.classList.contains("hero-cta") ? el.parentNode.insertBefore(p, el.nextSibling) : el.insertBefore(p, el.querySelector(".cta-sub")));
+    });
+  } else if (!API) document.querySelectorAll("[data-cancelar]").forEach((a) => {
     a.href = waLink("Hola, quiero cancelar mi turno"); a.target = "_blank"; a.rel = "noopener";
   });
   $("#branches").addEventListener("click", (e) => {

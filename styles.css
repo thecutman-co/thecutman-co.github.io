@@ -739,3 +739,8 @@ body.con-hoja { overflow: hidden; }
   .pn-avisos:not(.es-abierto) li:nth-child(n+2) { display: none; }
   .pn-avisos:not(.es-abierto) .pn-mas::after { content: ""; }
 }
+
+/* Reservas por AgendaPro */
+.agendapro-nota { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.agendapro-nota b { color: var(--gold-2); font-weight: 600; }
+.cta-card .agendapro-nota { margin: 12px 0 0; }

@@ -46,6 +46,9 @@ const idsUnicos = (arr, nombre) => {
 if (typeof D.nombre !== "string" || !D.nombre.trim()) err('Falta "nombre".');
 if (!/^\d{10,15}$/.test(String(D.whatsapp || ""))) err('"whatsapp" tiene que ser solo números con código de país, ej: "5491162258491".');
 const R = D.reservas || {};
+const linkAP = (u) => !u || /^https:\/\/[^\s"'<>]+$/.test(u);
+if (!linkAP(R.agendaPro)) err('"reservas.agendaPro" tiene que ser un link que empiece con https:// (o dejarlo vacío).');
+for (const s of D.sucursales || []) if (!linkAP(s.agendaPro)) err(`El link de AgendaPro de la sucursal "${s.id}" tiene que empezar con https://`);
 if (R.funcionesUrl && !/^https:\/\/[a-z0-9-]+\.supabase\.co\/functions\/v1$/.test(R.funcionesUrl)) err('"reservas.funcionesUrl" tiene que ser como "https://abcdefgh.supabase.co/functions/v1" (sin barra al final).');
 if (!esNum(R.plazoCancelacionHoras) || R.plazoCancelacionHoras < 0 || R.plazoCancelacionHoras > 72) err('"reservas.plazoCancelacionHoras" tiene que ser un número de horas entre 0 y 72.');
 if (!esNum(R.anticipacionMinutos) || R.anticipacionMinutos < 0 || R.anticipacionMinutos > 1440) err('"reservas.anticipacionMinutos" tiene que ser un número de minutos.');

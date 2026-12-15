@@ -16,6 +16,11 @@ window.CUTMAN = {
   /* Sistema de turnos (Supabase). Ver CONFIGURAR-RESERVAS.md.
      funcionesUrl vacío = sin sistema: se ofrecen todos los horarios y el pedido llega por WhatsApp. */
   reservas: {
+    /* AgendaPro: si se pega acá el link de reservas de AgendaPro (el mismo que usan hoy),
+       todos los botones "Reservá tu turno" abren AgendaPro y los turnos siguen entrando ahí.
+       Si cada sucursal tiene su propio link, se pone en la sucursal como  agendaPro: "https://..."
+       Vacío = se reserva con el sistema propio de la página. */
+    agendaPro: "",
     funcionesUrl: "https://pqiauhkrbezemytjblru.supabase.co/functions/v1", // ej: "https://abcdefgh.supabase.co/functions/v1"
     plazoCancelacionHoras: 2,    // se puede cancelar online hasta esta cantidad de horas antes
     anticipacionMinutos: 30,     // no se ofrecen turnos que empiecen antes de esto

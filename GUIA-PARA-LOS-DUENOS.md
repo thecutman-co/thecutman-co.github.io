@@ -201,3 +201,8 @@ Los turnos **no se cambian en GitHub**. Se manejan desde el **panel de la barber
 ## ¿Qué NO tocar?
 
 Los archivos `app.js`, `index.html` y `styles.css` y las carpetas `.github` y `scripts` son el funcionamiento de la página. Si los modificás, se puede romper. Para cambios de diseño o funciones nuevas, conviene consultarlo con quien hizo la página.
+
+## Reservar por AgendaPro (opcional)
+
+Si prefieren que los clientes sigan reservando en AgendaPro, en `data.js` se pega el link de reservas de AgendaPro en `agendaPro: ""` (dentro de `reservas`). Desde ese momento todos los botones "Reservá tu turno", "Reservar acá" y "Cancelalo acá" abren AgendaPro, y debajo del botón principal aparece "Reservás por AgendaPro, como siempre". Si cada sucursal tiene su propio link, se pone en cada sucursal como `agendaPro: "https://..."`. Para volver a la reserva propia de la página, se deja vacío otra vez.
+
