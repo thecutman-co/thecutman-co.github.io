@@ -55,6 +55,8 @@ export interface Db {
   bloqueoEvento(id: string, eventId: string): Promise<void>;
   desbloquear(id: string): Promise<string | null>;
   bloqueosEn(desde: Date, hasta: Date): Promise<Bloqueo[]>;
+  /** Resumen del año para la sección Números del panel. hoy = fecha de Argentina (YYYY-MM-DD). */
+  estadisticas(hoy: string): Promise<Record<string, unknown>>;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -133,5 +135,6 @@ export function dbSupabase(url: string, claveServicio: string, f: typeof fetch =
     async bloqueosEn(desde, hasta) {
       return (await rpc("bloqueos_en", { p_desde: desde.toISOString(), p_hasta: hasta.toISOString() })).map(filaBloqueo);
     },
+    async estadisticas(hoy) { return await rpc("panel_estadisticas", { p_hoy: hoy }); },
   };
 }

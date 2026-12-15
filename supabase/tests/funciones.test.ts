@@ -377,4 +377,16 @@ Deno.test("agenda: los eventos cargados a mano en Google se muestran con su barb
   assertEquals(e.barberos, ["diego"]); assertEquals(e.todoElDia, false);
 });
 
+Deno.test("números: cuenta los turnos del año sin los cancelados y los agrupa por barbero", async () => {
+  const r = await panel({ accion: "estadisticas" });
+  assertEquals(r.status, 200);
+  const { rows } = await pool.query("select count(*)::int n from turnos where estado='confirmado' and extract(year from inicio at time zone 'America/Argentina/Buenos_Aires') = extract(year from now() at time zone 'America/Argentina/Buenos_Aires')");
+  assertEquals(r.body.turnosAnio, rows[0].n);
+  assertEquals(r.body.porMes.length, 12);
+  assertEquals(r.body.porBarbero.reduce((a: number, x: { n: number }) => a + x.n, 0), rows[0].n);
+  assert(r.body.porBarbero.every((x: { nombre: string }) => /^[A-Z]/.test(x.nombre)));
+  assertMatch(r.body.hoy, /^\d{4}-\d{2}-\d{2}$/);
+  assertEquals((await pedir(h.panel, "POST", { clave: "mal-clave-larga-xx", accion: "estadisticas" })).status, 401);
+});
+
 Deno.test({ name: "cerrar", fn: async () => { await pool.end(); }, sanitizeResources: false, sanitizeOps: false });

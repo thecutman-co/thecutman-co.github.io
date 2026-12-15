@@ -10,7 +10,7 @@
   var LLAVE = "cutman-panel-clave";
   var DIAS = 14;
   var st = { clave: "", datos: null, dia: null, suc: "todas", cargando: false, abierto: null, recien: {}, vista: "agenda", hoja: null };
-  try { st.vista = localStorage.getItem("cutman-panel-vista") === "lista" ? "lista" : "agenda"; } catch (_) {}
+  try { st.vista = { lista: "lista", numeros: "numeros" }[localStorage.getItem("cutman-panel-vista")] || "agenda"; } catch (_) {}
 
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var leer = function () { try { return localStorage.getItem(LLAVE) || sessionStorage.getItem(LLAVE) || ""; } catch (_) { return ""; } };
@@ -62,6 +62,7 @@
       if (j._status === 401) { olvidar(); st.clave = ""; return login("La clave cambió o no es correcta. Volvé a entrar."); }
       if (!j.ok) return silencioso ? pintar() : problema(j.mensaje || "No pudimos traer los turnos.");
       st.datos = j; st.actualizado = new Date();
+      if (!silencioso) st.stats = null;
       if (!st.dia || st.dia < j.hoy) st.dia = j.hoy;
       pintar();
     }).catch(function () {
@@ -138,6 +139,7 @@
   function pintar(aviso) {
     var j = st.datos; if (!j) return;
     main.classList.toggle("es-agenda", st.vista === "agenda");
+    main.classList.toggle("es-numeros", st.vista === "numeros");
     var turnos = j.turnos.filter(filtroSuc);
     var delDia = turnos.filter(function (t) { return t.fecha === st.dia; });
     var conf = delDia.filter(function (t) { return t.estado === "confirmado"; });
@@ -163,21 +165,25 @@
       (j.calendario ? "" : ' · <span class="pn-warn">Google Calendar no respondió: se muestran los turnos de la página</span>') + "</p>" +
       (aviso ? '<p class="alert">' + esc(aviso) + "</p>" : "") +
       (recientes.length ?
-        '<section class="pn-avisos" aria-label="Cancelaciones recientes"><p class="pn-avisos-title">Cancelaciones de los últimos 3 días</p><ul>' +
-        recientes.map(function (t) {
+        '<section class="pn-avisos' + (st.verCanc ? " es-abierto" : "") + '" aria-label="Cancelaciones recientes"><p class="pn-avisos-title">Cancelaciones de los últimos 3 días · ' + recientes.length + "</p><ul>" +
+        recientes.slice(0, st.verCanc ? 300 : 3).map(function (t) {
           return "<li><b>" + esc(t.nombre) + "</b> · " + esc(t.dia) + " " + esc(t.hora) + " hs · " + esc(t.barbero) +
             ' <span class="pn-quien">' + esc(QUIEN[t.canceladoPor] || "") + " · " + esc(hace(t.canceladoAt)) + "</span></li>";
-        }).join("") + "</ul></section>" : "") +
+        }).join("") + "</ul>" +
+        (recientes.length > 3 ? '<button class="pn-mas" type="button" id="pn-ver-canc">' + (st.verCanc ? "Ver menos" : "Ver las " + recientes.length) + "</button>" : "") +
+        "</section>" : "") +
       '<div class="pn-barra"><div class="pn-vistas" role="tablist" aria-label="Vista">' +
       '<button type="button" role="tab" data-vista="agenda" aria-selected="' + (st.vista === "agenda") + '">Agenda</button>' +
-      '<button type="button" role="tab" data-vista="lista" aria-selected="' + (st.vista === "lista") + '">Lista</button></div>' +
+      '<button type="button" role="tab" data-vista="lista" aria-selected="' + (st.vista === "lista") + '">Lista</button>' +
+      '<button type="button" role="tab" data-vista="numeros" aria-selected="' + (st.vista === "numeros") + '">Números</button></div>' +
       '<div class="pn-crear"><button class="btn btn-gold btn-sm" id="pn-nuevo" type="button">+ Turno</button>' +
       '<button class="btn btn-ghost btn-sm" id="pn-bloquear" type="button">Bloquear horario</button></div></div>' +
+      (st.vista === "numeros" ? numeros() :
       '<div class="chips pn-dias" role="tablist" aria-label="Día">' + dias + "</div>" +
       (D.sucursales.length > 1 ? '<div class="chips pn-sucs" aria-label="Sucursal">' + sucs + "</div>" : "") +
       (st.vista === "agenda" ? agenda(delDia) : '<p class="pn-resumen">' + esc(etiquetaDia(st.dia, j.hoy)) + ": " + conf.length + (conf.length === 1 ? " turno" : " turnos") +
       (canc.length ? " · " + canc.length + (canc.length === 1 ? " cancelado" : " cancelados") : "") + "</p>" +
-      '<div class="pn-lista">' + (delDia.length ? delDia.map(tarjeta).join("") : '<p class="empty">No hay turnos para este día.</p>') + "</div>");
+      '<div class="pn-lista">' + (delDia.length ? delDia.map(tarjeta).join("") : '<p class="empty">No hay turnos para este día.</p>') + "</div>"));
 
     document.getElementById("pn-actualizar").addEventListener("click", function () { cargar(); });
     document.getElementById("pn-salir").addEventListener("click", salir);
@@ -193,9 +199,12 @@
         pintar();
       });
     });
+    var vc = document.getElementById("pn-ver-canc");
+    if (vc) vc.addEventListener("click", function () { st.verCanc = !st.verCanc; pintar(); });
     document.getElementById("pn-nuevo").addEventListener("click", function () { hojaTurno({}); });
     document.getElementById("pn-bloquear").addEventListener("click", function () { hojaBloqueo({}); });
     if (st.vista === "agenda") eventosAgenda();
+    if (st.vista === "numeros" && !st.stats && !st.cargandoStats) cargarNumeros();
     var sel = main.querySelector('.pn-dias [aria-selected="true"]');
     if (sel && sel.scrollIntoView) try { sel.scrollIntoView({ block: "nearest", inline: "center" }); } catch (_) {}
   }
@@ -368,6 +377,76 @@
       g.scrollTop = ahora ? Math.max(0, parseFloat(ahora.style.top) - PX) : 0;
     }
     g.addEventListener("scroll", function () { st.scrollAgenda = { k: clave, x: g.scrollLeft, y: g.scrollTop }; }, { passive: true });
+  }
+
+  /* ------------------------------ números ------------------------------ */
+  var miles = function (n) { return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
+  var MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+  var DIAS_LARGOS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
+  function cargarNumeros() {
+    st.cargandoStats = true;
+    pedir({ accion: "estadisticas" }).then(function (j) {
+      st.cargandoStats = false;
+      if (j._status === 401) { olvidar(); st.clave = ""; return login("Volvé a entrar con la clave."); }
+      st.stats = j.ok ? j : { error: j.mensaje || "No pudimos traer los números." };
+      if (st.vista === "numeros" && !st.hoja) pintar();
+    }).catch(function () {
+      st.cargandoStats = false; st.stats = { error: "No pudimos conectarnos. Tocá Actualizar para probar de nuevo." };
+      if (st.vista === "numeros" && !st.hoja) pintar();
+    });
+  }
+
+  /** Barras horizontales simples: [{ nombre, n }]. */
+  function barras(filas, total) {
+    var max = filas.reduce(function (m, f) { return Math.max(m, f.n); }, 0) || 1;
+    return '<ul class="nm-barras">' + filas.map(function (f) {
+      return '<li><span class="nm-et">' + esc(f.nombre) + '</span><span class="nm-pista"><span style="width:' + (f.n / max * 100).toFixed(1) + '%"></span></span>' +
+        '<b>' + miles(f.n) + (total ? ' <small>' + Math.round(f.n / total * 100) + "%</small>" : "") + "</b></li>";
+    }).join("") + "</ul>";
+  }
+
+  function numeros() {
+    var e = st.stats;
+    if (!e) return '<p class="empty"><span class="spinner"></span>Calculando…</p>';
+    if (e.error) return '<p class="alert">' + esc(e.error) + "</p>";
+    var total = e.turnosAnio || 0;
+    var compara = "";
+    if (e.turnosAnioPasadoHastaHoy) {
+      var dif = Math.round(((e.turnosAnio - e.turnosAnioPasadoHastaHoy) / e.turnosAnioPasadoHastaHoy) * 100);
+      compara = '<p class="nm-compara ' + (dif >= 0 ? "es-mas" : "es-menos") + '">' + (dif >= 0 ? "▲ " : "▼ ") + Math.abs(dif) + "% contra el mismo día de " + (e.anio - 1) + "</p>";
+    }
+    var mesActual = +e.hoy.slice(5, 7);
+    var maxMes = Math.max.apply(null, e.porMes.concat([1]));
+    var meses = '<div class="nm-meses" role="img" aria-label="Turnos por mes">' + e.porMes.map(function (n, i) {
+      return '<div class="nm-mes' + (i + 1 === mesActual ? " es-actual" : "") + (i + 1 > mesActual ? " es-futuro" : "") + '">' +
+        '<span class="nm-n">' + (n ? miles(n) : "") + '</span><span class="nm-col" style="height:' + (n / maxMes * 100).toFixed(1) + '%"></span>' +
+        '<span class="nm-m">' + MESES[i] + "</span></div>";
+    }).join("") + "</div>";
+    var semana = [1, 2, 3, 4, 5, 6, 0].map(function (d) { return { nombre: DIAS_LARGOS[d], n: e.porDiaSemana[d] || 0 }; }).filter(function (x) { return x.n || x.nombre !== "Domingo"; });
+    var horas = Object.keys(e.porHora || {}).map(Number).sort(function (a, b) { return a - b; }).map(function (h) { return { nombre: ("0" + h).slice(-2) + " hs", n: e.porHora[h] }; });
+    var web = (e.porOrigen && e.porOrigen.web) || 0, panel = (e.porOrigen && e.porOrigen.panel) || 0;
+    var dato = function (n, et) { return '<div class="nm-dato"><b>' + miles(n) + "</b><span>" + et + "</span></div>"; };
+
+    return '<section class="nm">' +
+      '<div class="nm-hero"><p class="eyebrow">Turnos en ' + e.anio + "</p>" +
+      '<p class="nm-grande">' + miles(total) + "</p>" + compara +
+      '<p class="nm-sub">' + miles(e.atendidosHastaHoy) + " ya atendidos · " + miles(total - e.atendidosHastaHoy) + " por venir" +
+      (e.turnosAnioPasado ? " · " + (e.anio - 1) + ": " + miles(e.turnosAnioPasado) + " en todo el año" : "") + "</p></div>" +
+      '<div class="nm-datos">' + dato(e.turnosHoy, "hoy") + dato(e.semana, "esta semana") + dato(e.mes, "este mes") +
+      dato(e.clientes, "clientes distintos") + dato(e.clientesQueVolvieron, "volvieron más de una vez") + dato(e.cancelados, "cancelados") + "</div>" +
+      '<div class="nm-card"><h2>Por mes</h2>' + meses + "</div>" +
+      '<div class="nm-grilla">' +
+      '<div class="nm-card"><h2>Por barbero</h2>' + barras(e.porBarbero, total) + "</div>" +
+      (e.porSucursal.length > 1 ? '<div class="nm-card"><h2>Por sucursal</h2>' + barras(e.porSucursal, total) + "</div>" : "") +
+      '<div class="nm-card"><h2>Servicios más pedidos</h2>' + barras(e.porServicio.slice(0, 6), total) + "</div>" +
+      '<div class="nm-card"><h2>Días con más turnos</h2>' + barras(semana) + "</div>" +
+      (horas.length ? '<div class="nm-card"><h2>Horarios con más turnos</h2>' + barras(horas) + "</div>" : "") +
+      '<div class="nm-card"><h2>Cómo se reservaron</h2>' + barras([{ nombre: "Desde la página", n: web }, { nombre: "Cargados en el panel", n: panel }], total) +
+      (e.sobreturnos ? '<p class="nm-nota">' + miles(e.sobreturnos) + (e.sobreturnos === 1 ? " sobreturno" : " sobreturnos") + " en el año.</p>" : "") + "</div>" +
+      "</div>" +
+      '<p class="nm-nota">Cuenta los turnos de este sistema (no incluye los de AgendaPro). Los cancelados no se suman al total. Se actualiza con el botón Actualizar.</p>' +
+      "</section>";
   }
 
   /* --------------------------- hojas (ventanas) --------------------------- */

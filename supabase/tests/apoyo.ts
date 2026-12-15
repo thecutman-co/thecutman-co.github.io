@@ -37,6 +37,7 @@ export function dbPg(pool: pg.Pool): Db {
     async bloqueoEvento(id, eventId) { await q("select panel_bloqueo_evento($1,$2)", [id, eventId]); },
     async desbloquear(id) { return (await q("select panel_desbloquear($1) as e", [id]))[0]?.e ?? null; },
     async bloqueosEn(desde, hasta) { return (await q("select * from bloqueos_en($1,$2)", [desde, hasta])).map(filaBloqueo); },
+    async estadisticas(hoy) { return (await q("select panel_estadisticas($1) as e", [hoy]))[0].e; },
   };
 }
 

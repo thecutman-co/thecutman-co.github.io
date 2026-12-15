@@ -183,8 +183,9 @@ Las direcciones están en `sucursales`. En `mapa` va el link que da Google Maps 
 Los turnos **no se cambian en GitHub**. Se manejan desde el **panel de la barbería** o desde **Google Calendar**:
 
 - **Panel:** `https://thecutman-co.github.io/panel/` → escribir la clave del panel. Tiene dos vistas:
-  - **Agenda:** el día dividido en una columna por barbero, con los turnos, sobreturnos, horarios bloqueados y lo cargado en Google Calendar.
+  - **Agenda:** el día dividido en una columna por barbero (con **Todas** se ven los 4 juntos; tocando una sucursal, solo sus barberos), con los turnos, sobreturnos, horarios bloqueados y lo cargado en Google Calendar.
   - **Lista:** los turnos uno abajo del otro, con el WhatsApp de cada cliente y quién canceló.
+  - **Números:** cuántos turnos hubo en el año (y contra el año anterior), hoy, esta semana y este mes; por mes, por barbero, por sucursal, servicios más pedidos, días y horarios con más turnos, y cuántos clientes volvieron.
 - **Cargar un turno** (alguien que llamó o vino al local): en la Agenda, tocar el horario libre del barbero (o el botón **+ Turno**), poner el nombre y, si se quiere, el WhatsApp → **Guardar turno**. Ese horario deja de ofrecerse en la página y se agrega a Google Calendar. Si tiene WhatsApp, aparece el botón **Mandarle la confirmación**.
 - **Sobreturno:** si el horario ya está ocupado, el panel avisa con quién choca y ofrece **Cargar como sobreturno**. Queda registrado al lado del otro turno, marcado en otro color.
 - **Sacar horarios** (médico, trámite, día libre): **Bloquear horario** → elegir el barbero (o toda la sucursal), el día y desde/hasta (o **Todo el día**). Para devolverlo, tocar el bloqueo en la Agenda → **Quitar bloqueo**.

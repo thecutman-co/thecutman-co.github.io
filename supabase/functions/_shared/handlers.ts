@@ -410,6 +410,17 @@ export function crearHandlers(d: Deps) {
       return json(req, 201, { ok: true, bloqueo: vistaBloqueo({ id, sucursal: suc.id, barbero, inicio: ini, fin, motivo }) });
     }
 
+    if (b.accion === "estadisticas") {
+      const e = await d.db.estadisticas(fechaAR(ya));
+      const nombres = (lista: { id: string; nombre: string }[], o: unknown) =>
+        Object.entries((o || {}) as Record<string, number>).map(([id, n]) => ({ id, nombre: nombreDe(lista, id), n })).sort((a, z) => z.n - a.n);
+      return json(req, 200, {
+        ok: true, ...e, hoy: fechaAR(ya), turnosHoy: e.hoy,
+        porBarbero: nombres(d.neg.profesionales, e.porBarbero), porSucursal: nombres(d.neg.sucursales, e.porSucursal),
+        porServicio: nombres(d.neg.servicios, e.porServicio),
+      });
+    }
+
     if (b.accion === "desbloquear") {
       const id = String(b.id ?? "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return error(req, 400, "datos", "Bloqueo inválido.");

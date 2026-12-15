@@ -294,6 +294,11 @@ const barberosLibres = async (p, hora) => {
     ok(await col.locator(".ag-turno", { hasText: "Ramiro Mostrador" }).count() === 0, "el turno cancelado sale de la agenda");
     await p.click('[data-vista="lista"]');
     ok((await p.locator(".pn-turno", { hasText: "Ezequiel Extra" }).textContent()).includes("Sobreturno"), "en la Lista también figura el sobreturno");
+    await p.click('[data-vista="numeros"]'); await p.waitForSelector(".nm-grande");
+    const total = +(await p.textContent(".nm-grande")).replace(/\./g, "");
+    ok(total >= 1 && (await p.textContent(".nm")).includes("Por barbero") && (await p.textContent(".nm")).includes("Javier"), "Números muestra el total del año (" + total + ") y por barbero");
+    await p.click('[data-vista="agenda"]'); await p.click('[data-suc="todas"]');
+    ok(await p.locator(".ag-col").count() === 4, "con Todas la agenda muestra a los 4 barberos");
     ok(!p.errs.length, "sin errores de JavaScript" + (p.errs.length ? ": " + p.errs.join(" | ") : ""));
     await p.context().close(); await p2.context().close();
   }
